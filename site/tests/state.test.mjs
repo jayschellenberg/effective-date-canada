@@ -53,7 +53,10 @@ test("firstOfMonth and dateOptions", () => {
   assert.equal(state.firstOfMonth(null), null);
   const opts = state.dateOptions("2025-11-01", "2026-02-01");
   assert.deepEqual(opts, ["2026-02-01", "2026-01-01", "2025-12-01", "2025-11-01"]);
-  assert.equal(state.dateOptions(state.EARLIEST, "2026-12-01").length, 120);
+  assert.equal(state.dateOptions(state.EARLIEST, "2026-12-01").length, 204);
+  const groups = state.dateGroups("2025-11-01", "2026-02-01");
+  assert.deepEqual(groups, [{ year: "2026", dates: ["2026-02-01", "2026-01-01"] },
+    { year: "2025", dates: ["2025-12-01", "2025-11-01"] }]);
 });
 
 test("resolveVersion falls back with note", () => {

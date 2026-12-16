@@ -275,9 +275,16 @@ def _compare(old: dict, new: dict) -> list[str]:
     notes = []
     if old.get("vector") != new.get("vector"):
         notes.append(f"vector {old.get('vector')} -> {new.get('vector')}")
+    if old.get("segments") != new.get("segments"):
+        notes.append(f"segments {old.get('segments')} -> {new.get('segments')}")
+    if old.get("introduced") != new.get("introduced"):
+        notes.append(f"first released {old.get('introduced')} -> {new.get('introduced')}")
     was, now = last_date(old), last_date(new)
     if was != now:
         notes.append(f"through {now} (was {was})")
+    added = sorted(set(new.get("dates") or []) - set(old.get("dates") or []))
+    if added:
+        notes.append(f"{len(added)} dates added ({added[0]} to {added[-1]})")
     o = dict(zip(old.get("dates") or [], zip(old.get("values") or [], old.get("available") or [])))
     n = dict(zip(new.get("dates") or [], zip(new.get("values") or [], new.get("available") or [])))
     common = sorted(set(o) & set(n))
@@ -292,6 +299,35 @@ def _compare(old: dict, new: dict) -> list[str]:
     if gone:
         notes.append(f"{len(gone)} dates removed (first {gone[0]})")
     return notes
+
+
+def preservation_problems(old: Path, new: Path) -> list[str]:
+    """What a rebuild of a published version may not do (decision 0014): change
+    a value or drop a date that the old version had. Adding older dates and
+    moving an availability date are reported by diff() but allowed; the
+    policy-rate baseline (the first change, which moves with the start date)
+    is not compared."""
+    old_series, new_series = load_series(old), load_series(new)
+    out = []
+    for qid, o in old_series.items():
+        if qid == "target/changes":
+            continue
+        n = new_series.get(qid)
+        if n is None:
+            out.append(f"{qid}: removed")
+            continue
+        nv = dict(zip(n.get("dates") or [], n.get("values") or []))
+        for d, v in zip(o.get("dates") or [], o.get("values") or []):
+            if d not in nv:
+                out.append(f"{qid} {d}: date removed")
+            elif nv[d] != v:
+                out.append(f"{qid} {d}: {v} -> {nv[d]}")
+    old_changes = _load(old, "target.json").get("changes") or []
+    new_changes = {(c["date"], c["rate"]) for c in _load(new, "target.json").get("changes") or []}
+    for c in old_changes[1:]:
+        if (c["date"], c["rate"]) not in new_changes:
+            out.append(f"target: change {c['date']} to {c['rate']} removed")
+    return out
 
 
 def diff(old: Path | None, new: Path) -> str:

@@ -461,6 +461,11 @@ main {
   min-height: 2rem;
 }
 
+/* A chart with nothing published in its window is hidden (timeseries.draw). */
+.chart-box[hidden] {
+  display: none;
+}
+
 /* Every displayed number has one of these beneath it. */
 .source-line {
   margin: var(--space-4) 0 0;
@@ -564,6 +569,19 @@ main {
 
 /* ---------- Numbers and tables ---------- */
 
+/* Tables scroll inside their card on narrow screens instead of widening the
+   page. Headers wrap first, so most tables fit without scrolling. */
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .data-table {
   width: 100%;
   border-collapse: collapse;
@@ -598,6 +616,17 @@ main {
 .data-table .num {
   text-align: right;
   white-space: nowrap;
+}
+
+.data-table thead th.num {
+  white-space: normal;
+}
+
+@media (max-width: 40rem) {
+  .data-table th,
+  .data-table td {
+    padding-right: var(--space-2);
+  }
 }
 
 .data-table tbody tr:last-child > * {

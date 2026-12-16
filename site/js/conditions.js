@@ -75,8 +75,11 @@ function fillControls() {
   $("city-select").replaceChildren(...citiesOf(app.national).map((c) => el("option", { value: c.slug }, c.label)));
   $("type-select").replaceChildren(...state.TYPES.map((t) => el("option", { value: t.slug }, t.label)));
   const { earliest, latest: last } = rangeOf(app.national);
-  $("date-select").replaceChildren(...state.dateOptions(earliest, last)
-    .map((d) => el("option", { value: d }, format.longDate(d))));
+  $("date-select").replaceChildren(...state.dateGroups(earliest, last).map((g) => {
+    const group = el("optgroup", { label: g.year });
+    group.append(...g.dates.map((d) => el("option", { value: d }, format.longDate(d))));
+    return group;
+  }));
 }
 
 function syncControls(ctx) {
@@ -117,7 +120,7 @@ function setBusy(busy) {
 
 function renderHead(ctx) {
   $("page-title").textContent = `${ctx.cityLabel} market conditions`;
-  $("page-asof").textContent = `As of ${format.longDate(ctx.cutoff)}, ${ctx.typeLabel.toLowerCase()}. Every figure was published on or before that date.`;
+  $("page-asof").textContent = `As of ${format.longDate(ctx.cutoff)}, ${ctx.typeLabel.toLowerCase()}. Every figure is for a period first released on or before that date, shown at today's revised values.`;
 }
 
 function tile(label, value, sub, when) {
@@ -147,7 +150,8 @@ function renderTiles(ctx) {
     add("boc", tile("5-year posted mortgage", pctOf(m.value), isNum(m.change12) ? `${signedBp(m.change12)} on a year earlier` : null, format.longDate(m.date)));
   }
   if (c && isNum(c.change12)) {
-    add("bcpi", tile(`Construction cost, ${rules.BCPI_LABELS[c.key].toLowerCase()}`, signedPct(c.change12), "12-month change", quarterLabel(c.date)));
+    const scope = c.scope === "composite" ? ", 15-CMA composite" : "";
+    add("bcpi", tile(`Construction cost, ${rules.BCPI_LABELS[c.key].toLowerCase()}${scope}`, signedPct(c.change12), "12-month change", quarterLabel(c.date)));
   }
   if (v && isNum(v.value)) {
     add("cmhc", tile("Apartment vacancy", pctOf(v.value, 1), isNum(v.change12) ? `${signedPts(v.change12)} pts on a year earlier` : null, `October ${v.date.slice(0, 4)} survey`));
@@ -171,7 +175,8 @@ function renderSummary(ctx, tileSources) {
   $("summary").replaceChildren(el("p", {}, rules.summary(ctx).join(" ")));
   const keys = [...new Set([...tileSources, ...rules.summarySources(ctx)])]
     .sort((a, b) => SOURCE_ORDER.indexOf(a) - SOURCE_ORDER.indexOf(b));
-  cite.fillSourceLine($("summary-source"), app.data.manifest, ctx.refs, keys, rentNotes(ctx));
+  cite.fillSourceLine($("summary-source"), app.data.manifest, ctx.refs, keys, rentNotes(ctx),
+    permitSeries(ctx, 24));
   cite.fillDataLinks($("summary-data"), app.data.manifest, SOURCE_ORDER);
   setNote("summary-later", notYet(ctx));
 }
@@ -188,9 +193,19 @@ function notYet(ctx) {
   const pm = ctx.permitLead;
   const v = ctx.rental.vacancy;
   return coverage.notYetSentence([
-    { name: "the construction 12-month change", has: isNum(c && c.change12), series: (app.data.city.bcpi || {})[c.key], kind: "change12" },
+    {
+      name: c.scope === "composite" ? `the ${ctx.cityLabel} construction index` : "the construction 12-month change",
+      has: c.scope === "city" && isNum(c.change12),
+      series: (app.data.city.bcpi || {})[c.key],
+      kind: "change12",
+    },
     { name: "the CMHC vacancy rate", has: isNum(v && v.value), series: (app.data.city.rental || {}).vacancy, kind: "level" },
-    { name: "the commercial rents 12-month change", has: isNum(cr && cr.change12), series: leadRentSeries(cr), kind: "change12" },
+    {
+      name: cr.standIn ? `the commercial rents index for ${rentWhere(cr.standIn, ctx.cityLabel)}` : "the commercial rents 12-month change",
+      has: !cr.standIn && isNum(cr.change12),
+      series: leadRentSeries(cr.standIn || cr),
+      kind: "change12",
+    },
     { name: "the 12-month building permit total", has: isNum(pm && pm.sum), series: (app.data.city.permits || {})[pm.key], kind: "sum12" },
   ], ctx.cutoff);
 }
@@ -270,6 +285,7 @@ function renderRates(ctx) {
   cite.fillDataLinks($("rates-data"), app.data.manifest, ["boc", "auction", "fin"]);
   setNote("rates-note", coverage.chartNote(lines.map((l) => ({
     label: RATE_NAMES[l.key] || l.label,
+    what: `The Bank of Canada's ${RATE_NAMES[l.key] || l.label} series`,
     raw: app.data.rates[l.key],
     plotted: l,
     frequency: "daily",
@@ -302,35 +318,46 @@ function renderLending(ctx) {
       { ...slos.bus_price, key: "p", label: "Price", short: "Price", tone: "muted", sample: "points", valueFormat: (x) => x.toFixed(1) },
       { ...slos.bus_nonprice, key: "n", label: "Non-price", short: "Non-price", tone: "faint", sample: "points", valueFormat: (x) => x.toFixed(1) },
     ],
-    start: "2016-01-01",
     end: ctx.cutoff,
+    months: LENDING_MONTHS,
     marker: ctx.cutoff,
     yFormat: (x) => `${x}`,
     zero: true,
     height: 280,
-    label: `Line chart of the Senior Loan Officer Survey balance of opinion on business lending conditions, quarterly from 2016 to ${format.longDate(ctx.cutoff)}.${isNum(v) ? ` The latest overall balance is ${v.toFixed(1)}.` : ""}`,
+    label: `Line chart of the Senior Loan Officer Survey balance of opinion on business lending conditions, quarterly, for the ten years to ${format.longDate(ctx.cutoff)}.${isNum(v) ? ` The latest overall balance is ${v.toFixed(1)}.` : ""}`,
   });
   cite.fillSourceLine($("lending-source"), app.data.manifest, ctx.refs, ["slos"]);
   cite.fillDataLinks($("lending-data"), app.data.manifest, ["slos"]);
   setNote("lending-note", coverage.chartNote(["bus_overall", "bus_price", "bus_nonprice"].map((k) => ({
     label: "Senior Loan Officer Survey", raw: app.data.slos[k], plotted: slos[k], frequency: "quarterly", fmt: quarterLabel,
-  })), "2016-01-01", ctx.cutoff));
+  })), series.shiftMonths(ctx.cutoff, -LENDING_MONTHS), ctx.cutoff));
 }
+
+// Rolling chart windows (decision 0014). Construction, commercial rents and
+// permits show five years; rates two.
+const LENDING_MONTHS = 120;
+const RENTAL_MONTHS = 180;
 
 function renderConstruction(ctx) {
   const lead = ctx.constructionLead;
   const city = ctx.cityLabel;
-  const what = `${city} construction prices for new ${rules.BCPI_PLURAL[lead.key]}`;
-  $("construction-title").textContent = lead.startsAfter && !lead.date
+  const composite = lead.scope === "composite";
+  const what = composite
+    ? `Construction prices for new ${rules.BCPI_PLURAL[lead.key]} across the 15-CMA composite`
+    : `${city} construction prices for new ${rules.BCPI_PLURAL[lead.key]}`;
+  $("construction-title").textContent = !composite && lead.startsAfter && !lead.date
     ? `${city} construction prices: no index published by this date`
     : isNum(lead.change12) && lead.date
       ? `${what} ${rules.ratioWords(lead.change12)} in the 12 months to ${quarterLabel(lead.date)}`
       : `${what}: no 12-month change published by this date`;
   const start = series.shiftMonths(ctx.cutoff, -60);
-  $("construction-dek").textContent = `Statistics Canada building construction price indexes for the ${city} census metropolitan area, quarterly, all trade divisions combined. The chart rebases each index to 100 at its first value on or after ${format.longDate(start)}. The last column compares the same building type across the 15-CMA composite, for the same quarter.`;
+  const standIn = composite
+    ? ` Statistics Canada had published no ${city} index for this building type by this date, so the 15-CMA composite leads; the city's own index takes over once it has a 12-month change.`
+    : "";
+  $("construction-dek").textContent = `Statistics Canada building construction price indexes for the ${city} census metropolitan area, quarterly, all trade divisions combined. The chart rebases each index to 100 at its first value on or after ${format.longDate(start)}. The last column compares the same building type across the 15-CMA composite, for the same quarter.${standIn}`;
 
   tableRows($("construction-table").querySelector("tbody"), ctx.construction.map((r) => ({
-    selected: r.key === lead.key,
+    selected: !composite && r.key === lead.key,
     cells: [
       r.label,
       r.date ? quarterLabel(r.date) : NA,
@@ -341,16 +368,20 @@ function renderConstruction(ctx) {
   })));
 
   const bcpi = app.view.city.bcpi || {};
+  const cma = app.view.national.bcpi || {};
   const shown = ["nonres", "highrise", "office", "shopping", "warehouse", "school"];
   if (!shown.includes(lead.key)) shown.push(lead.key);
-  const rebased = shown.map((k) => {
-    const pts = series.between(bcpi[k], start, ctx.cutoff);
+  const keys = composite ? [...shown, "cma"] : shown;
+  const rebased = keys.map((k) => {
+    const s = k === "cma" ? cma[lead.key] : bcpi[k];
+    const pts = series.between(s, start, ctx.cutoff);
     const base = (pts.find((p) => isNum(p.value)) || {}).value;
+    const label = k === "cma" ? `15-CMA composite, ${rules.BCPI_LABELS[lead.key].toLowerCase()}` : rules.BCPI_LABELS[k];
     return {
       key: k,
-      label: rules.BCPI_LABELS[k],
-      short: rules.BCPI_LABELS[k].replace(" building", "").replace("Non-residential buildings", "Non-res"),
-      tone: k === lead.key ? "accent" : "faint",
+      label,
+      short: k === "cma" ? "15-CMA" : label.replace(" building", "").replace("Non-residential buildings", "Non-res"),
+      tone: (composite ? k === "cma" : k === lead.key) ? "accent" : "faint",
       sample: "points",
       dates: pts.map((p) => p.date),
       values: pts.map((p) => (isNum(p.value) && isNum(base) ? (p.value / base) * 100 : null)),
@@ -369,9 +400,9 @@ function renderConstruction(ctx) {
   cite.fillSourceLine($("construction-source"), app.data.manifest, ctx.refs, ["bcpi"]);
   cite.fillDataLinks($("construction-data"), app.data.manifest, ["bcpi"]);
   setNote("construction-note", coverage.chartNote(rebased.map((l) => ({
-    label: `${city} construction price`,
-    what: `Statistics Canada's construction price index for ${city}`,
-    raw: (app.data.city.bcpi || {})[l.key],
+    label: l.key === "cma" ? "15-CMA composite construction price" : `${city} construction price`,
+    what: l.key === "cma" ? "Statistics Canada's 15-CMA composite index" : `Statistics Canada's construction price index for ${city}`,
+    raw: l.key === "cma" ? (app.data.national.bcpi || {})[lead.key] : (app.data.city.bcpi || {})[l.key],
     plotted: l,
     frequency: "quarterly",
     fmt: quarterLabel,
@@ -395,13 +426,13 @@ function renderRental(ctx) {
   const rental = app.view.city.rental || {};
   timeseries.draw($("rental-chart"), {
     series: [{ ...rental.vacancy, key: "vac", label: `${city} vacancy`, short: "Vacancy", tone: "accent", sample: "points", valueFormat: (x) => `${x.toFixed(1)}%` }],
-    start: "2010-01-01",
     end: ctx.cutoff,
+    months: RENTAL_MONTHS,
     marker: ctx.cutoff,
     yFormat: (x) => `${x}%`,
     zero: true,
     height: 240,
-    label: `Line chart of the ${city} apartment vacancy rate from each October survey since 2010.${isNum(vacancy.value) ? ` The latest shown is ${pctOf(vacancy.value, 1)}.` : ""}`,
+    label: `Line chart of the ${city} apartment vacancy rate from each October survey in the 15 years to ${format.longDate(ctx.cutoff)}.${isNum(vacancy.value) ? ` The latest shown is ${pctOf(vacancy.value, 1)}.` : ""}`,
   });
   cite.fillSourceLine($("rental-source"), app.data.manifest, ctx.refs, ["cmhc"]);
   cite.fillDataLinks($("rental-data"), app.data.manifest, ["cmhc"]);
@@ -412,13 +443,13 @@ function renderRental(ctx) {
     plotted: rental.vacancy,
     frequency: "annual",
     fmt: coverage.surveyLabel,
-  }], "2010-01-01", ctx.cutoff));
+  }], series.shiftMonths(ctx.cutoff, -RENTAL_MONTHS), ctx.cutoff));
 }
 
 // The source-line note for a province's commercial rents index.
 function rentNotes(ctx) {
   const local = ctx.commercial[0];
-  return local.fallback
+  return local.fallback && local.date
     ? { crspi: `${local.geo} index; Statistics Canada publishes none for ${ctx.cityLabel}.` }
     : {};
 }
@@ -433,16 +464,20 @@ function renderCommercial(ctx) {
   const local = ctx.commercial[0];
   const city = ctx.cityLabel;
   const where = rentWhere(lead, city);
+  const standIn = lead.standIn
+    ? ` No 12-month change was published for ${rentWhere(lead.standIn, city)} by this date, so Canada's all-types index leads.`
+    : "";
   $("commercial-title").textContent = lead.startsAfter && !lead.date
     ? `Commercial rents for ${where}: no index published by this date`
     : isNum(lead.change12) && lead.date
       ? `Commercial rents for ${where} ${rules.ratioWords(lead.change12)} in the 12 months to ${monthName(lead.date)}`
       : `Commercial rents for ${where}: no 12-month change published by this date`;
-  const fallback = local.fallback
-    ? ` Statistics Canada publishes no index for ${city}, so the ${local.geo} index is shown.` : "";
-  $("commercial-dek").textContent = `Statistics Canada's commercial rents services price index tracks the rent for the same office, retail and industrial space over time (2019 = 100), monthly. It is released two quarters at a time, five to seven months after the month. City indexes cover all building types; building types are published for Canada only, so with office, retail or industrial selected the national line for that type leads.${fallback}`;
+  const fallback = !local.fallback ? ""
+    : local.date ? ` Statistics Canada publishes no index for ${city}, so the ${local.geo} index is shown.`
+      : ` Statistics Canada publishes no index for ${city}; the ${local.geo} index stands in once published.`;
+  $("commercial-dek").textContent = `Statistics Canada's commercial rents services price index tracks the rent for the same office, retail and industrial space over time (2019 = 100), monthly. It is released two quarters at a time, five to seven months after the month. City indexes cover all building types; building types are published for Canada only, so with office, retail or industrial selected the national line for that type leads.${fallback}${standIn}`;
   tableRows($("commercial-table").querySelector("tbody"), ctx.commercial.map((r) => ({
-    selected: r === lead,
+    selected: r.key === lead.key && r.scope === lead.scope,
     cells: [r.label, r.date ? monthName(r.date) : NA, isNum(r.value) ? r.value.toFixed(1) : NA, signedPct(r.change12)],
   })));
   const own = (app.view.city.crspi || {}).all;
@@ -451,9 +486,11 @@ function renderCommercial(ctx) {
     { ...own, key: "local", label: local.geo, short: local.geo, tone: lead === local ? "accent" : "compare", sample: "points" },
     { ...nat.all, key: "canada", label: "Canada", short: "Canada", tone: "faint", sample: "points" },
   ];
-  if (lead.scope === "national" && lead.key !== "all") {
-    lines.push({ ...nat[lead.key], key: lead.key, label: `Canada, ${lead.key}`, short: lead.key, tone: "accent", sample: "points" });
+  const typed = lead.standIn || lead;
+  if (typed.scope === "national" && typed.key !== "all") {
+    lines.push({ ...nat[typed.key], key: typed.key, label: `Canada, ${typed.key}`, short: typed.key, tone: lead.standIn ? "compare" : "accent", sample: "points" });
   }
+  if (lead.standIn) lines[1].tone = "accent";
   timeseries.draw($("commercial-chart"), {
     series: lines.map((l) => ({ ...l, valueFormat: (x) => x.toFixed(1) })),
     end: ctx.cutoff,
@@ -471,6 +508,17 @@ function renderCommercial(ctx) {
     const place = l.key === "local" ? local.geo : l.key === "canada" ? "Canada" : `${l.key} space in Canada`;
     return { label: `${place} commercial rents`, what: `Statistics Canada's commercial rents index for ${place}`, raw, plotted: l, frequency: "monthly", fmt: monthName };
   }), series.shiftMonths(ctx.cutoff, -60), ctx.cutoff));
+}
+
+// The chart's five years of 12-month totals reach back six years of months.
+const PERMIT_CHART_MONTHS = 72;
+
+// The permit tables the figures for the months before the cutoff use, for
+// the source line: {permits: "Building permits (tables ...)"} or {}.
+function permitSeries(ctx, months) {
+  const s = (app.data.city.permits || {})[ctx.permitLead.key];
+  const text = cite.permitSeries(cite.permitTables(s && s.segments, series.shiftMonths(ctx.cutoff, -months), ctx.cutoff));
+  return text ? { permits: text } : {};
 }
 
 function rollingSeries(s, end, months) {
@@ -518,7 +566,8 @@ function renderPermits(ctx) {
     height: 280,
     label: `Line chart of 12-month totals of ${city} building permit values by category, in millions of dollars, for the five years to ${format.longDate(ctx.cutoff)}.`,
   });
-  cite.fillSourceLine($("permits-source"), app.data.manifest, ctx.refs, ["permits"]);
+  cite.fillSourceLine($("permits-source"), app.data.manifest, ctx.refs, ["permits"], {},
+    permitSeries(ctx, PERMIT_CHART_MONTHS));
   cite.fillDataLinks($("permits-data"), app.data.manifest, ["permits"]);
   setNote("permits-note", coverage.chartNote(permitLines.map((l) => ({
     label: `${city} permit`,

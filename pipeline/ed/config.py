@@ -50,8 +50,14 @@ VERSIONS_FROZEN = False
 # a backup is never published.
 BACKUP_DIR = CACHE_DIR / "version-backups"
 
-# Daily, weekly, monthly and quarterly series are requested from here so the
-# published files stay small. The first selectable date is January 1, 2017.
-SERIES_START = "2016-01-01"
-# Annual CMHC series start earlier so a 2016 effective date has a prior year.
-ANNUAL_START = "2010-01-01"
+# The first selectable effective date (decision 0014). Each series is loaded
+# from far enough before it that a chart at that date is full: rates 24 months,
+# construction, permits (12-month totals over 5 years) and commercial rents
+# 60 months, the lending survey 10 years and rental 15 years.
+FIRST_EFFECTIVE = "2010-01-01"
+DAILY_START = "2008-01-01"       # Valet daily and weekly series
+MONTHLY_START = "2004-01-01"     # StatCan monthly and quarterly series
+SLOS_START = "1999-01-01"        # Valet lending survey (starts 1999)
+ANNUAL_START = "1994-01-01"      # CMHC annual series
+# Kept for the withheld auction yields (auctions.py, decision 0010).
+SERIES_START = DAILY_START

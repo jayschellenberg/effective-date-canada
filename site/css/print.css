@@ -135,6 +135,10 @@ main {
   font-size: 9pt;
 }
 
+.table-scroll {
+  overflow: visible;
+}
+
 .chart text {
   font-size: 12px;
 }

@@ -4,7 +4,9 @@
 // Three different dates matter and are kept apart:
 // - table start: the first reference period in the source table (series.first);
 // - loaded start: the first observation this site holds (series.dates[0]);
-// - availability: the day a figure counts as published (series.available).
+// - availability: the day a figure counts as published (series.available);
+// - first release: when Statistics Canada first published the series at all
+//   (series.introduced, decision 0014). No value is available before it.
 
 import * as format from "./format.js";
 import { shiftMonths } from "./series.js";
@@ -43,16 +45,19 @@ export function chartNote(lines, start, end) {
     const plottedFirst = firstPlotted(line.plotted || line.raw, start, end);
     if (plottedFirst && days(start, plottedFirst) <= slack) continue;
     const fmt = line.fmt || format.longDate;
+    const at = line.fmt ? "in" : "on";
     const tableFirst = line.raw.first || null;
     const loadedFirst = (line.raw.dates || [])[0] || null;
     const derived = line.derivedMonths
       ? (from) => `, so ${line.derivedWords} ${fmt(shiftMonths(from, line.derivedMonths))}` : () => "";
     let text;
-    if (tableFirst && (!loadedFirst || loadedFirst <= tableFirst)) {
-      text = `${line.what} starts in ${fmt(tableFirst)}${derived(tableFirst)}.`;
+    if (line.raw.introduced && line.raw.introduced > end && tableFirst) {
+      text = `${line.what} was first published on ${format.longDate(line.raw.introduced)}, back to ${fmt(tableFirst)}${derived(tableFirst)}.`;
+    } else if (tableFirst && (!loadedFirst || loadedFirst <= tableFirst)) {
+      text = `${line.what} starts ${at} ${fmt(tableFirst)}${derived(tableFirst)}.`;
     } else if (loadedFirst) {
       const older = tableFirst ? `; Statistics Canada's table goes back to ${fmt(tableFirst)}` : "";
-      text = `This site's ${line.label} data starts in ${fmt(loadedFirst)}${derived(loadedFirst)}${older}.`;
+      text = `This site's ${line.label} data starts ${at} ${fmt(loadedFirst)}${derived(loadedFirst)}${older}.`;
     } else {
       continue;
     }
@@ -69,13 +74,15 @@ export function firstShownDate(available) {
   return `${shiftMonths(`${available.slice(0, 7)}-01`, 1)}`;
 }
 
-// When the first value of a derived figure counts as published.
-// kind "level": the first observation; "change12": the first observation
-// with one 12 months earlier; "sum12": the twelfth consecutive month.
+// When the first value of a derived figure counts as published: the latest
+// availability of every observation it uses. kind "level": the first
+// observation; "change12": the first observation with one 12 months earlier;
+// "sum12": the twelfth consecutive month.
 export function firstAvailable(s, kind) {
   if (!s || !s.dates || !s.dates.length) return null;
   const avail = s.available || s.dates;
   const ok = (i) => isNum(s.values[i]);
+  const latestOf = (...is) => is.map((i) => avail[i]).sort().pop();
   if (kind === "level") {
     const i = s.dates.findIndex((_, j) => ok(j));
     return i < 0 ? null : avail[i];
@@ -84,7 +91,7 @@ export function firstAvailable(s, kind) {
     const byMonth = new Map(s.dates.map((d, j) => [d.slice(0, 7), j]));
     for (let i = 0; i < s.dates.length; i += 1) {
       const prior = byMonth.get(`${Number(s.dates[i].slice(0, 4)) - 1}${s.dates[i].slice(4, 7)}`);
-      if (ok(i) && prior !== undefined && ok(prior)) return avail[i];
+      if (ok(i) && prior !== undefined && ok(prior)) return latestOf(i, prior);
     }
     return null;
   }
@@ -93,7 +100,7 @@ export function firstAvailable(s, kind) {
     for (let i = 0; i < s.dates.length; i += 1) {
       const gap = i > 0 ? days(s.dates[i - 1], s.dates[i]) : 0;
       run = ok(i) && gap <= 31 ? run + 1 : ok(i) ? 1 : 0;
-      if (run >= 12) return avail[i];
+      if (run >= 12) return latestOf(...Array.from({ length: 12 }, (_, k) => i - k));
     }
     return null;
   }

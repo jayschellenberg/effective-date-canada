@@ -22,7 +22,7 @@ def test_target_changes_keep_only_moves():
     policy = {"dates": ["2025-10-29", "2025-10-30", "2025-10-31", "2026-10-29"],
               "values": [2.5, 2.25, 2.25, 2.5]}
     assert boc.target_changes(policy)["changes"] == [
-        {"date": "2025-10-29", "rate": 2.5, "available": "2025-10-29"},
+        {"date": "2025-10-29", "rate": 2.5, "available": "2025-10-29", "baseline": True},
         {"date": "2025-10-30", "rate": 2.25, "available": "2025-10-30"},
         {"date": "2026-10-29", "rate": 2.5, "available": "2026-10-29"}]
 
@@ -141,12 +141,12 @@ def test_cmhc_series_carry_their_data_notice(monkeypatch):
     monkeypatch.setattr(statcan, "local_specs", lambda: {"city/winnipeg/rental/vacancy": spec})
     monkeypatch.setattr(statcan, "vector_ids", lambda s: {"city/winnipeg/rental/vacancy": (733354, 0)})
     points = [{"refPer": f"{y}-01-01", "value": 2.0 + y % 3, "scalarFactorCode": 0, "releaseTime": f"{y + 1}-01-15T08:30"}
-              for y in (2008, 2016, 2017)]
+              for y in (1990, 2016, 2017)]
     monkeypatch.setattr(statcan.http, "fetch", lambda url, **k: json.dumps(
         [{"status": "SUCCESS", "object": {"vectorId": 733354, "vectorDataPoint": points}}]))
     out = statcan.fetch_local()["cities"]["winnipeg"]["rental"]["vacancy"]
-    # 2008 is before ANNUAL_START: not published, but recorded as the first point.
-    assert out["dates"] == ["2016-10-31", "2017-10-31"] and out["first"] == "2008-10-31"
+    # 1990 is before ANNUAL_START: not published, but recorded as the first point.
+    assert out["dates"] == ["2016-10-31", "2017-10-31"] and out["first"] == "1990-10-31"
     assert out["notice"] == sources.cmhc_data_notice("2016-10-31", "2017-10-31")
 
 

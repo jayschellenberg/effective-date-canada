@@ -1,6 +1,39 @@
 # Changelog
 
-## 2026-12-17: chart notes, source-data links, red accent, full-width text
+## 2026-12-16: history to January 2010
+
+Version 2026-12, not yet relied on, was rebuilt in place. The refresh compared it with the version it replaced: every value already published is unchanged; older dates were added and some availability dates moved later (decision 0014).
+
+- Effective dates start January 1, 2010; the date list is grouped by year. The page head now says every figure is for a period first released on or before the date, shown at today's revised values.
+- Rates load from January 2008, statistical series from January 2004, the lending survey from 1999 and CMHC surveys from 1994, so every chart is full in 2010. The lending chart shows ten years and the rental chart 15.
+- Permits before 2018 come from table 34-10-0066-01 (2011 to 2017) and archived table 34-10-0003-01 (before 2011), each month from one table. The refresh checks they agree where they overlap and that the parts add up. Source lines name the tables a view uses; the data links list all three.
+- No value is shown before its series was first released: Winnipeg, Saskatoon, Moncton and St. John's construction indexes and all apartment indexes from May 23, 2018; Victoria, Regina, London and Québec from November 5, 2024 (they showed too early before); city and building-type commercial rents from September 10, 2020; Canada's commercial rents from July 7, 2011.
+- Until a city's construction index has a 12-month change, the 15-CMA composite leads and is labelled as the composite. Until the chosen commercial rents index has a 12-month change, Canada's all-types index leads.
+- The Bank's target rate series starts April 21, 2009, so dates before April 21, 2010 show the target without a 12-month change.
+- A rebuild of the latest version now stops if it would change or drop a published value, unless told the changes are source revisions.
+- The phase 1b entry below was dated December 17 by mistake; it is December 16.
+- Size: version 2026-12 is 1.7 MB (was 0.9 MB).
+- On phones, tables scroll inside their card instead of widening the page, and table headers wrap.
+- Every script module now loads at the page's revision through an import map, so a browser never runs a new page with an older cached module after a deploy. A test checks the map lists every module.
+
+Spot-checked on December 16, 2026: each value below was read again from the source by a different route from the pipeline (Statistics Canada by table coordinate, the Bank by Valet CSV). All match the site.
+
+| Value | Source | Site and source |
+|---|---|---|
+| Winnipeg permits, total, June 2008 | 34-10-0003-01 | $75,191,000 |
+| Halifax permits, commercial, March 2005 | 34-10-0003-01 | $9,273,000 |
+| Winnipeg permits, total, June 2012 | 34-10-0066-01 | $160,062,000 |
+| Calgary permits, residential, September 2015 | 34-10-0066-01 | $377,097,000 |
+| Toronto office construction index, Q2 2012 | 18-10-0289-01 | 60.0 |
+| Canada commercial rents, all types, June 2013 | 18-10-0255-01 | 90.0 |
+| Winnipeg vacancy, October 2012 | 34-10-0127-01 | 1.7% |
+| Prime rate, March 3, 2010 | Valet V80691311 | 2.25% |
+| 5-year posted mortgage, June 1, 2011 | Valet V80691335 | 5.49% |
+| Target for the overnight rate, May 15, 2012 | Valet V39079 | 1.00% |
+| CORRA, February 3, 2014 | Valet AVG.INTWO | 1.028% |
+| Senior Loan Officer Survey, overall, Q4 2011 | Valet SLOS_BUS_LEND | -6.33 |
+
+## 2026-12-16: chart notes, source-data links, red accent, full-width text
 
 - Notes under each chart say why a line starts late (the source table starts then, a 12-month figure needs a year of data, or this site holds the series from a later date). The summary lists headline figures not yet published on the chosen date, with the first date that shows each.
 - "Cite this page" is gone. Each exhibit links to its source data: the Statistics Canada table, or a Bank of Canada Valet CSV of the exact series. The page head has "Copy link to this view" and "Print or save as PDF"; a printed page carries its data version and link.

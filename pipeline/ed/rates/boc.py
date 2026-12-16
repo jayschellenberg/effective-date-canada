@@ -41,7 +41,9 @@ DAILY = {
 PUBLISH_LAG = {"daily": 1, "weekly": 7}
 
 # Quarter end -> release date, from the Bank's SLOS releases and its release
-# announcements. Quarters not listed use slos_fallback().
+# announcements. Quarters not listed (all before 2016) use slos_fallback(),
+# which is later than the Bank's actual releases, so a survey is never shown
+# early.
 SLOS_RELEASES = {
     "2016-03-31": "2016-04-01", "2016-06-30": "2016-07-04", "2016-09-30": "2016-10-07",
     "2016-12-31": "2017-01-09", "2017-03-31": "2017-04-03", "2017-06-30": "2017-06-30",
@@ -107,22 +109,41 @@ def get_group(name: str, start: str) -> bytes:
     return _valet(f"{BASE}group/{name}/json?start_date={start}", f"group-{name}-{start}")
 
 
+def series_first(by_date: dict, start: str) -> str | None:
+    """The first date with a value, when the Valet series itself starts there
+    (more than a month after the requested start). The target for the
+    overnight rate (V39079) starts April 21, 2009."""
+    valued = sorted(d for d, v in by_date.items() if v is not None)
+    if valued and valued[0] > _plus(start, 31):
+        return valued[0]
+    return None
+
+
 def fetch() -> dict[str, dict]:
     codes = {k: v[0] for k, v in DAILY.items()}
-    parsed = parse(_get(list(codes.values()), config.SERIES_START, "rates"), codes)
-    return {k: _series(parsed[k], label, unit, freq, "boc",
-                       lambda d, lag=PUBLISH_LAG[freq]: _plus(d, lag))
-            for k, (_, label, unit, freq) in DAILY.items()}
+    parsed = parse(_get(list(codes.values()), config.DAILY_START, "rates"), codes)
+    out = {}
+    for k, (_, label, unit, freq) in DAILY.items():
+        out[k] = _series(parsed[k], label, unit, freq, "boc", lambda d, lag=PUBLISH_LAG[freq]: _plus(d, lag))
+        first = series_first(parsed[k], config.DAILY_START)
+        if first:
+            out[k]["first"] = first
+    return out
 
 
 def target_changes(policy: dict) -> dict:
-    """Collapse the daily target series into change events."""
+    """Collapse the daily target series into change events. The first entry is
+    the rate in force when the loaded series starts, marked as a baseline: it
+    is not a decision, and it moves whenever the start date does."""
     changes: list[dict] = []
     last = None
     for day, value in zip(policy["dates"], policy["values"]):
         if value is None or value == last:
             continue
-        changes.append({"date": day, "rate": value, "available": day})
+        change = {"date": day, "rate": value, "available": day}
+        if last is None:
+            change["baseline"] = True
+        changes.append(change)
         last = value
     return {"source": "boc", "changes": changes}
 
@@ -147,7 +168,7 @@ def slos_available(quarter_end_day: str) -> str:
 
 def fetch_slos() -> dict[str, dict]:
     codes = {k: v[0] for k, v in SLOS.items()}
-    parsed = parse(_get(list(codes.values()), config.SERIES_START, "slos"), codes)
+    parsed = parse(_get(list(codes.values()), config.SLOS_START, "slos"), codes)
     out = {}
     for key, (_, label) in SLOS.items():
         by_date = {quarter_end(d): v for d, v in parsed[key].items()}

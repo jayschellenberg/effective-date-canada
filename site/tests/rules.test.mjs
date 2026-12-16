@@ -109,24 +109,44 @@ test("context and summary over the real data never print NaN, null or undefined,
   const nat = national();
   for (const { slug, label } of nat.manifest.cities) {
     const loaded = dataMod.combine(nat, slug, readJson(`city/${slug}.json`));
-    for (const date of ["2017-01-01", "2018-06-01", "2020-04-01", "2023-03-01", "2026-11-01", "2026-12-01"]) {
+    for (const date of ["2010-01-01", "2013-06-01", "2017-01-01", "2018-06-01", "2020-04-01", "2023-03-01", "2026-11-01", "2026-12-01"]) {
       for (const type of ["all", "multifamily", "office", "retail", "industrial", "institutional"]) {
         const c = rules.context(dataMod.asOf(loaded, date), { city: slug, date, type });
         const s = text(c);
         assert.ok(s.length > 100, `${slug} ${date} ${type}`);
         assert.doesNotMatch(s, /NaN|null|undefined/, `${slug} ${date} ${type}: ${s}`);
-        if (typeof c.constructionLead.change12 === "number") assert.match(s, new RegExp(`${label.replace(/[()]/g, "\\$&")} construction prices`), `${slug} ${date}`);
+        if (typeof c.constructionLead.change12 === "number") {
+          const want = c.constructionLead.scope === "composite"
+            ? new RegExp(`no ${label.replace(/[()]/g, "\\$&")} construction price index.*15-city composite`)
+            : new RegExp(`${label.replace(/[()]/g, "\\$&")} construction prices`);
+          assert.match(s, want, `${slug} ${date} ${type}`);
+        }
       }
     }
   }
 });
 
-test("a city whose construction index starts late says when it starts", () => {
+test("before a city's construction index, the 15-CMA composite leads (decision 0014)", () => {
   const loaded = forCity("quebec");
   const c = rules.context(dataMod.asOf(loaded, "2020-06-01"), { city: "quebec", date: "2020-06-01", type: "all" });
-  assert.equal(c.constructionLead.date, null);
-  assert.equal(c.constructionLead.startsAfter, "2023-03-31");
-  assert.doesNotMatch(text(c), /construction prices/);
+  assert.equal(c.constructionLead.scope, "composite");
+  assert.equal(c.constructionLead.cityRow.date, null);
+  assert.equal(c.constructionLead.cityRow.startsAfter, "2023-03-31");
+  assert.equal(typeof c.constructionLead.change12, "number");
+  assert.match(text(c), /published no Québec construction price index for new non-residential buildings by this date; across its 15-city composite, prices (rose|fell)/);
+  const later = rules.context(dataMod.asOf(loaded, "2026-12-01"), { city: "quebec", date: "2026-12-01", type: "all" });
+  assert.equal(later.constructionLead.scope, "city");
+});
+
+test("Canada's all-types rents lead while the chosen index has no 12-month change", () => {
+  const loaded = forCity("winnipeg");
+  const c = rules.context(dataMod.asOf(loaded, "2015-01-01"), { city: "winnipeg", date: "2015-01-01", type: "office" });
+  assert.equal(c.commercialLead.scope, "national");
+  assert.equal(c.commercialLead.key, "all");
+  assert.equal(c.commercialLead.standIn.key, "office");
+  assert.match(text(c), /commercial rents index for Canada (rose|fell|was unchanged)/);
+  const own = rules.context(dataMod.asOf(loaded, "2015-01-01"), { city: "winnipeg", date: "2015-01-01", type: "all" });
+  assert.equal(own.commercialLead.standIn.scope, "local");
 });
 
 test("a province stands in for a city with no commercial rents index", () => {

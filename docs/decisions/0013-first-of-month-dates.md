@@ -14,4 +14,4 @@ Effective dates are the first of a month: "as of December 1, 2026" shows every f
 
 - A date's figures are those public on its first morning; anything released later that month waits for the next date.
 - Old month-end links read as the first of that month, a month earlier than before. Acceptable before lock-in (decision 0006 amendment).
-- Phase 2 (history to 2010) moves the earliest date.
+- Phase 2 (history to 2010) moves the earliest date to January 1, 2010 (decision 0014).

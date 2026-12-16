@@ -10,7 +10,7 @@ The Bank of Canada's terms ask that the Bank be named as the source and that
 changes be noted.
 """
 
-from ed.rates.statcan import BCPI, CRSPI, FIN, PERMITS, RENT, TABLES, VACANCY
+from ed.rates.statcan import BCPI, CRSPI, FIN, PERMITS, PERMITS_2011, PERMITS_OLD, RENT, TABLES, VACANCY
 
 BOC = "Bank of Canada"
 STATCAN = "Statistics Canada"
@@ -80,9 +80,11 @@ SOURCES = {
     },
     "permits": {
         "publisher": f"Adapted from {STATCAN}",
-        "series": TABLES[PERMITS],
+        "series": (f"{TABLES[PERMITS]}; before 2018, tables {_table_no(PERMITS_2011)} (2011 to 2017) "
+                   f"and {_table_no(PERMITS_OLD)} (before 2011)"),
         "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3410029201",
-        "citation": f"Adapted from {STATCAN}, {TABLES[PERMITS]}. <Reference date>. {STATCAN_NOTE}",
+        # <tables> is filled by the site with the tables the chart window uses.
+        "citation": f"Adapted from {STATCAN}, building permits (<tables>). <Reference date>. {STATCAN_NOTE}",
     },
     "crspi": {
         "publisher": f"Adapted from {STATCAN}",
@@ -115,7 +117,9 @@ LINKS = {
         {"label": "Statistics Canada table 34-10-0133-01 (average rents)", "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3410013301"},
     ],
     "permits": [
-        {"label": "Statistics Canada table 34-10-0292-01", "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3410029201"},
+        {"label": "Statistics Canada table 34-10-0292-01 (2018 on)", "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3410029201"},
+        {"label": "Statistics Canada table 34-10-0066-01 (2011 to 2017)", "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3410006601"},
+        {"label": "Statistics Canada table 34-10-0003-01 (before 2011)", "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3410000301"},
     ],
     "crspi": [
         {"label": "Statistics Canada table 18-10-0255-01", "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810025501"},

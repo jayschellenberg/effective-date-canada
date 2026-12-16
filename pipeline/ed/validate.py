@@ -55,6 +55,30 @@ def series_problems(where: str, s: dict, generated: date) -> list[str]:
     return out
 
 
+# Permit parts must add up (thousands of dollars, so allow rounding).
+PERMIT_SUMS = (("total", ("res", "nonres")), ("nonres", ("commercial", "industrial", "institutional")))
+PERMIT_TOLERANCE = 2000.0
+
+
+def permit_problems(payloads: dict) -> list[str]:
+    """Each city's permit totals equal the sum of their parts, month by month,
+    across all three permit tables (decision 0014)."""
+    out = []
+    for slug, groups in (payloads.get("cities") or {}).items():
+        permits = groups.get("permits") or {}
+        by_key = {k: dict(zip(s["dates"], s["values"])) for k, s in permits.items()}
+        for whole, parts in PERMIT_SUMS:
+            if whole not in by_key or any(p not in by_key for p in parts):
+                continue
+            for d, v in by_key[whole].items():
+                got = [by_key[p].get(d) for p in parts]
+                if v is None or None in got:
+                    continue
+                if abs(v - sum(got)) > PERMIT_TOLERANCE:
+                    out.append(f"city/{slug}/permits/{whole} {d}: {v} is not {' + '.join(parts)} ({sum(got)})")
+    return out
+
+
 def expected_ids() -> set[str]:
     """Every local series a refresh must publish (statcan.local_specs)."""
     from ed.rates.statcan import local_specs
@@ -72,6 +96,7 @@ def problems(payloads: dict, generated: date, expected: set[str] | None = None) 
     out += [f"{qid}: missing" for qid in sorted(want - set(found))]
     for qid, s in found.items():
         out += series_problems(qid, s, generated)
+    out += permit_problems(payloads)
     changes = (payloads.get("target") or {}).get("changes") or []
     if not changes:
         out.append("target: no policy rate changes")

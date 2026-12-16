@@ -208,7 +208,9 @@ export function summaryParts(ctx) {
   const place = ctx.cityLabel || "the city";
   const c = ctx.constructionLead;
   if (c && isNum(c.change12) && c.date) {
-    add(`${place} construction prices for new ${BCPI_PLURAL[c.key]} ${ratioWords(c.change12)} in the 12 months to the end of ${quarterName(c.date)}.`, "bcpi");
+    add(c.scope === "composite"
+      ? `Statistics Canada published no ${place} construction price index for new ${BCPI_PLURAL[c.key]} by this date; across its 15-city composite, prices ${ratioWords(c.change12)} in the 12 months to the end of ${quarterName(c.date)}.`
+      : `${place} construction prices for new ${BCPI_PLURAL[c.key]} ${ratioWords(c.change12)} in the 12 months to the end of ${quarterName(c.date)}.`, "bcpi");
   }
 
   const v = ctx.rental && ctx.rental.vacancy;
@@ -346,6 +348,27 @@ export function startsAfter(s, cutoff) {
   return s && s.first && s.first > cutoff ? s.first : null;
 }
 
+// The construction figure that leads: the city's own index for the type once
+// it has a 12-month change on the date, otherwise the 15-CMA composite for
+// the same type (decision 0014). scope says which; cityRow is the city's.
+export function constructionLead(construction, composite, leadKey, cutoff) {
+  const cityRow = construction.find((r) => r.key === leadKey);
+  if (isNum(cityRow.change12)) return { ...cityRow, scope: "city", cityRow };
+  const cma = (composite || {})[leadKey];
+  const change12 = series.ratioChange(cma, cutoff, 12);
+  if (!isNum(change12)) return { ...cityRow, scope: "city", cityRow };
+  return {
+    key: leadKey,
+    label: `15-CMA composite, ${BCPI_LABELS[leadKey].toLowerCase()}`,
+    value: series.valueOn(cma, cutoff),
+    date: series.dateOn(cma, cutoff),
+    change12,
+    startsAfter: null,
+    scope: "composite",
+    cityRow,
+  };
+}
+
 // data = data.combine(): {manifest, rates, target, slos, national, city,
 // citySlug}, already cut by data.asOf. sel = {city, date, type}, date being
 // the effective date (the first of a month).
@@ -456,10 +479,16 @@ export function context(data, sel) {
     crspiRow(localRent, "all", "local"),
     ...["all", "office", "retail", "industrial"].map((k) => crspiRow(nationalRent[k], k, "national")),
   ];
+  // The lead is the selected type's index (the city's own for all types,
+  // Canada's for a building type); while that has no 12-month change on the
+  // date, Canada's all-types index leads instead (decision 0014).
   const crspiLeadKey = CRSPI_FOR_TYPE[sel.type];
-  const commercialLead = crspiLeadKey
+  const wanted = crspiLeadKey
     ? commercial.find((r) => r.scope === "national" && r.key === crspiLeadKey)
     : commercial[0];
+  const canadaAll = commercial.find((r) => r.scope === "national" && r.key === "all");
+  const commercialLead = !isNum(wanted.change12) && isNum(canadaAll.change12)
+    ? { ...canadaAll, standIn: wanted } : wanted;
 
   const permits = local.permits || {};
   const permitLeadKey = PERMITS_FOR_TYPE[sel.type] || "total";
@@ -502,7 +531,7 @@ export function context(data, sel) {
     lending,
     slos: own,
     construction,
-    constructionLead: construction.find((r) => r.key === leadKey),
+    constructionLead: constructionLead(construction, composite, leadKey, cutoff),
     rental: rentalCtx,
     commercial,
     commercialLead,

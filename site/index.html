@@ -10,10 +10,28 @@
   <meta name="theme-color" content="#15181c" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <!-- ?r= is the build revision: change it with every release of code or styles. -->
-  <link rel="stylesheet" href="css/base.css?r=2026-12-17a">
-  <link rel="stylesheet" href="css/print.css?r=2026-12-17a" media="print">
+  <link rel="stylesheet" href="css/base.css?r=2026-12-17c">
+  <link rel="stylesheet" href="css/print.css?r=2026-12-17c" media="print">
+  <!-- Every module is loaded at this revision too, so a browser never runs a
+       new page with a cached older module (site/tests/page.test.mjs checks the list). -->
+  <script type="importmap">
+  {
+    "imports": {
+      "./js/charts/common.js": "./js/charts/common.js?r=2026-12-17c",
+      "./js/charts/timeseries.js": "./js/charts/timeseries.js?r=2026-12-17c",
+      "./js/cite.js": "./js/cite.js?r=2026-12-17c",
+      "./js/conditions.js": "./js/conditions.js?r=2026-12-17c",
+      "./js/coverage.js": "./js/coverage.js?r=2026-12-17c",
+      "./js/data.js": "./js/data.js?r=2026-12-17c",
+      "./js/format.js": "./js/format.js?r=2026-12-17c",
+      "./js/rules.js": "./js/rules.js?r=2026-12-17c",
+      "./js/series.js": "./js/series.js?r=2026-12-17c",
+      "./js/state.js": "./js/state.js?r=2026-12-17c"
+    }
+  }
+  </script>
   <script src="vendor/d3.v7.9.0.min.js" defer></script>
-  <script type="module" src="js/conditions.js?r=2026-12-17a"></script>
+  <script type="module" src="js/conditions.js?r=2026-12-17c"></script>
 </head>
 <body data-page="conditions" class="is-loading">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -68,11 +86,13 @@
           <p class="dek" id="rates-dek"></p>
           <div class="exhibit-body chart-box" id="rates-chart"></div>
           <p class="chart-note" id="rates-note" hidden></p>
-          <table class="data-table" id="rates-table">
-            <caption class="visually-hidden">Canadian interest rates on the effective date and their change from a year earlier</caption>
-            <thead><tr><th scope="col">Rate</th><th scope="col" class="num">Observed</th><th scope="col" class="num">Value</th><th scope="col" class="num">Change from a year earlier</th></tr></thead>
-            <tbody></tbody>
-          </table>
+          <div class="table-scroll" role="region" tabindex="0" aria-labelledby="rates-table-caption">
+            <table class="data-table" id="rates-table">
+              <caption class="visually-hidden" id="rates-table-caption">Canadian interest rates on the effective date and their change from a year earlier</caption>
+              <thead><tr><th scope="col">Rate</th><th scope="col" class="num">Observed</th><th scope="col" class="num">Value</th><th scope="col" class="num">Change from a year earlier</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
           <p class="source-line" id="rates-source"></p>
           <p class="data-links" id="rates-data"></p>
         </section>
@@ -82,11 +102,13 @@
           <p class="dek" id="construction-dek"></p>
           <div class="exhibit-body chart-box" id="construction-chart"></div>
           <p class="chart-note" id="construction-note" hidden></p>
-          <table class="data-table" id="construction-table">
-            <caption class="visually-hidden">Building construction price indexes for the city and their 12-month change</caption>
-            <thead><tr><th scope="col">Building type</th><th scope="col" class="num">Quarter</th><th scope="col" class="num">Index</th><th scope="col" class="num">12-month change</th><th scope="col" class="num">15-CMA 12-month change</th></tr></thead>
-            <tbody></tbody>
-          </table>
+          <div class="table-scroll" role="region" tabindex="0" aria-labelledby="construction-table-caption">
+            <table class="data-table" id="construction-table">
+              <caption class="visually-hidden" id="construction-table-caption">Building construction price indexes for the city and their 12-month change</caption>
+              <thead><tr><th scope="col">Building type</th><th scope="col" class="num">Quarter</th><th scope="col" class="num">Index</th><th scope="col" class="num">12-month change</th><th scope="col" class="num">15-CMA 12-month change</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
           <p class="source-line" id="construction-source"></p>
           <p class="data-links" id="construction-data"></p>
         </section>
@@ -96,11 +118,13 @@
           <p class="dek" id="rental-dek"></p>
           <div class="exhibit-body chart-box" id="rental-chart"></div>
           <p class="chart-note" id="rental-note" hidden></p>
-          <table class="data-table" id="rental-table">
-            <caption class="visually-hidden">CMHC Rental Market Survey vacancy rate and average two-bedroom rents</caption>
-            <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Survey</th><th scope="col" class="num">Value</th><th scope="col" class="num">Change from a year earlier</th></tr></thead>
-            <tbody></tbody>
-          </table>
+          <div class="table-scroll" role="region" tabindex="0" aria-labelledby="rental-table-caption">
+            <table class="data-table" id="rental-table">
+              <caption class="visually-hidden" id="rental-table-caption">CMHC Rental Market Survey vacancy rate and average two-bedroom rents</caption>
+              <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Survey</th><th scope="col" class="num">Value</th><th scope="col" class="num">Change from a year earlier</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
           <p class="source-line" id="rental-source"></p>
           <p class="data-links" id="rental-data"></p>
         </section>
@@ -110,11 +134,13 @@
           <p class="dek" id="commercial-dek"></p>
           <div class="exhibit-body chart-box" id="commercial-chart"></div>
           <p class="chart-note" id="commercial-note" hidden></p>
-          <table class="data-table" id="commercial-table">
-            <caption class="visually-hidden">Statistics Canada commercial rents services price index for the city and Canada</caption>
-            <thead><tr><th scope="col">Index</th><th scope="col" class="num">Month</th><th scope="col" class="num">Index (2019 = 100)</th><th scope="col" class="num">12-month change</th></tr></thead>
-            <tbody></tbody>
-          </table>
+          <div class="table-scroll" role="region" tabindex="0" aria-labelledby="commercial-table-caption">
+            <table class="data-table" id="commercial-table">
+              <caption class="visually-hidden" id="commercial-table-caption">Statistics Canada commercial rents services price index for the city and Canada</caption>
+              <thead><tr><th scope="col">Index</th><th scope="col" class="num">Month</th><th scope="col" class="num">Index (2019 = 100)</th><th scope="col" class="num">12-month change</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
           <p class="source-line" id="commercial-source"></p>
           <p class="data-links" id="commercial-data"></p>
         </section>
@@ -124,11 +150,13 @@
           <p class="dek" id="permits-dek"></p>
           <div class="exhibit-body chart-box" id="permits-chart"></div>
           <p class="chart-note" id="permits-note" hidden></p>
-          <table class="data-table" id="permits-table">
-            <caption class="visually-hidden">Value of building permits over 12 months, by category</caption>
-            <thead><tr><th scope="col">Category</th><th scope="col" class="num">12 months to</th><th scope="col" class="num">Value</th><th scope="col" class="num">Prior 12 months</th><th scope="col" class="num">Change</th></tr></thead>
-            <tbody></tbody>
-          </table>
+          <div class="table-scroll" role="region" tabindex="0" aria-labelledby="permits-table-caption">
+            <table class="data-table" id="permits-table">
+              <caption class="visually-hidden" id="permits-table-caption">Value of building permits over 12 months, by category</caption>
+              <thead><tr><th scope="col">Category</th><th scope="col" class="num">12 months to</th><th scope="col" class="num">Value</th><th scope="col" class="num">Prior 12 months</th><th scope="col" class="num">Change</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
           <p class="source-line" id="permits-source"></p>
           <p class="data-links" id="permits-data"></p>
         </section>
@@ -138,11 +166,13 @@
           <p class="dek" id="lending-dek"></p>
           <div class="exhibit-body chart-box" id="lending-chart"></div>
           <p class="chart-note" id="lending-note" hidden></p>
-          <table class="data-table" id="lending-table">
-            <caption class="visually-hidden">Bank of Canada Senior Loan Officer Survey, balance of opinion on business lending conditions</caption>
-            <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Survey</th><th scope="col" class="num">Balance of opinion</th><th scope="col" class="num">Run</th></tr></thead>
-            <tbody></tbody>
-          </table>
+          <div class="table-scroll" role="region" tabindex="0" aria-labelledby="lending-table-caption">
+            <table class="data-table" id="lending-table">
+              <caption class="visually-hidden" id="lending-table-caption">Bank of Canada Senior Loan Officer Survey, balance of opinion on business lending conditions</caption>
+              <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Survey</th><th scope="col" class="num">Balance of opinion</th><th scope="col" class="num">Run</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
           <p class="source-line" id="lending-source"></p>
           <p class="data-links" id="lending-data"></p>
         </section>

@@ -1,6 +1,6 @@
 # Effective Date Canada
 
-Effective Date Canada shows real estate market conditions in 15 Canadian cities as of the first of a chosen month, from January 1, 2017 on, with national rates and lending conditions. Every figure is one that was published by the effective date, from a public primary source, with a source line.
+Effective Date Canada shows real estate market conditions in 15 Canadian cities as of the first of a chosen month, from January 1, 2010 on, with national rates and lending conditions. Every figure is one that was published by the effective date, from a public primary source, with a source line.
 
 It is a Canadian adaptation of [Effective Date](https://github.com/justincgohn/effective-date) by Justin C Gohn (MIT licence).
 

@@ -42,7 +42,10 @@ export const REF_WORDS = {
 // (rules.context().refs); keys without one are left out. notes maps a key to
 // a sentence placed after the series name, such as the province whose
 // commercial rents index stands in for a city's.
-export function sourceLines(manifest, refs, keys, notes = {}) {
+//
+// series maps a key to a replacement for the series name, such as the
+// permit tables a chart actually uses (permitSeries).
+export function sourceLines(manifest, refs, keys, notes = {}, series = {}) {
   const sources = manifest.sources || {};
   const retrieved = manifest.generated ? ` Retrieved ${format.longDate(manifest.generated)}.` : "";
   return keys
@@ -53,18 +56,32 @@ export function sourceLines(manifest, refs, keys, notes = {}) {
       const ref = (REF_WORDS[k] || ((iso) => `Latest figure used: ${format.longDate(iso)}`))(refs[k]);
       const note = s.note ? ` ${s.note}` : "";
       const geo = notes[k] ? ` ${notes[k]}` : "";
-      return `${lead}, ${s.series}.${geo} ${ref}.${retrieved}${note}`;
+      return `${lead}, ${series[k] || s.series}.${geo} ${ref}.${retrieved}${note}`;
     });
 }
 
 // Fill a .source-line element, one source per line.
-export function fillSourceLine(el, manifest, refs, keys, notes) {
-  el.replaceChildren(...sourceLines(manifest, refs, keys, notes).map((text) => {
+export function fillSourceLine(el, manifest, refs, keys, notes, series) {
+  el.replaceChildren(...sourceLines(manifest, refs, keys, notes, series).map((text) => {
     const span = document.createElement("span");
     span.className = "source-entry";
     span.textContent = text;
     return span;
   }));
+}
+
+// The permit tables a span of months draws on, oldest first, from a permit
+// series' segments ({table, from, to}; decision 0014).
+export function permitTables(segments, start, end) {
+  return (segments || []).filter((g) => g.from <= end && g.to >= start).map((g) => g.table);
+}
+
+// The permit series name for those tables; null keeps the manifest's.
+export function permitSeries(tables) {
+  if (!tables.length) return null;
+  const list = tables.length === 1 ? `table ${tables[0]}`
+    : `tables ${tables.slice(0, -1).join(", ")} and ${tables.at(-1)}`;
+  return `Building permits (${list})`;
 }
 
 // Links to the publisher's own table or page for each source key, so a

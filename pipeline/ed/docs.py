@@ -69,7 +69,7 @@ def body(md: str) -> tuple[str, list[tuple[str, str]]]:
 
 
 # The site's build revision, as in site/index.html. Change both together.
-REVISION = "2026-12-17a"
+REVISION = "2026-12-17c"
 
 
 def page(md: str) -> str:

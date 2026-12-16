@@ -1,6 +1,6 @@
 # Data sources
 
-Every series on the site, with its publisher, code, frequency, dating and reuse terms. Source keys are the `source` value in the published series files and the keys of `sources` in `manifest.json`. The pipeline requests every series from 2016-01-01 (CMHC annual series from 2010-01-01).
+Every series on the site, with its publisher, code, frequency, dating and reuse terms. Source keys are the `source` value in the published series files and the keys of `sources` in `manifest.json`. The pipeline loads Bank of Canada daily and weekly series from 2008-01-01, the lending survey from 1999-01-01, Statistics Canada monthly and quarterly series from 2004-01-01 and CMHC annual series from 1994-01-01, so every chart is full from the first effective date, January 1, 2010 (decision 0014).
 
 ## Bank of Canada, Valet (source keys `boc`, `slos`)
 
@@ -48,11 +48,13 @@ Endpoints: `getSeriesInfoFromCubePidCoord` (POST) to resolve each table and coor
 | `rental` (`cmhc`) | 34-10-0127-01 | Each city's CMA vacancy rate | October 31 of the survey year |
 | `rental` (`cmhc`) | 34-10-0133-01 | Each city's CMA (and Brandon, 130, with Winnipeg); apartment structures of six units and over (4); two-bedroom (3) | October 31 of the survey year |
 | `crspi` | 18-10-0255-01 | Each city's CMA, or its province where the table has no index for the city (Moncton, London, Regina, Victoria); Canada for all building types, office, retail and industrial | Month end; 2019 = 100 |
-| `permits` | 34-10-0292-01 | Each city's CMA; total (1), residential (4), non-residential (33), commercial (49), industrial (36), institutional and governmental (73); all types of work (1); value (1); unadjusted, current dollars (1) | Month end; values scaled from thousands to dollars |
+| `permits` | 34-10-0292-01 (January 2018 on) | Each city's CMA; total (1), residential (4), non-residential (33), commercial (49), industrial (36), institutional and governmental (73); all types of work (1); value (1); unadjusted, current dollars (1) | Month end; values scaled from thousands to dollars |
+| `permits` | 34-10-0066-01, inactive (2011 to 2017) | Same member ids as 34-10-0292-01 | As above |
+| `permits` | 34-10-0003-01, archived (before 2011) | Each city's CMA (`permits_old` in `cities.py`; Winnipeg is 39); total (1), residential (2), non-residential (3), industrial (4), commercial (5), institutional and governmental (6) | As above |
 
 The member id of each city in each table is in `pipeline/ed/cities.py` (Winnipeg is 16 in the construction table, 28 and 134 in the rental tables and 48 in the permit table). Each refresh checks the geography Statistics Canada names for every series against the expected city or province (decision 0012). Ottawa is the Ontario part of Ottawa–Gatineau in every table.
 
-Each series records its vector id (`vector`) and the first date in its table (`first`), so a value can be checked in the table viewer. Commercial rent series also record the place they cover (`geo_label`) and whether it is a province standing in for the city (`fallback`).
+Each series records its vector id (`vector`) and the first date in its table (`first`), so a value can be checked in the table viewer. A permit series also records `segments`, the table and vector each span of months comes from. A series first released after the periods it covers records that date (`introduced`); see the methodology. Commercial rent series also record the place they cover (`geo_label`) and whether it is a province standing in for the city (`fallback`).
 
 Reuse terms (https://www.statcan.gc.ca/en/reference/licence): the Statistics Canada Open Licence allows use, reproduction, distribution and sale, including commercial use. Derived products must say "Adapted from Statistics Canada, <product>, <reference date>. This does not constitute an endorsement by Statistics Canada of this product." The licence covers information Statistics Canada owns or licenses; it does not cover the CMHC rental tables (below) or table 10-10-0122-01, which a refresh does not fetch while `config.FIN_TABLE` is False (see decision 0009).
 

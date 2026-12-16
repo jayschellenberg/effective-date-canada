@@ -113,6 +113,14 @@ def refresh(args, log=print, builder=build, checker=validate.check) -> Path:
     log(f"Staged {ver}: {version.folder_size(staged):,} bytes")
     old = version.versions_dir(site_dir) / (ver if ver in previous else previous[0]) if previous else None
     log(version.diff(old, staged))
+    if replace and ver in previous:
+        kept = version.preservation_problems(old, staged)
+        if kept and not getattr(args, "allow_changes", False):
+            shutil.rmtree(staged)
+            raise SystemExit(f"Refresh stopped: rebuilding {ver} would change {len(kept)} published "
+                             "values; nothing was written. Review them and rerun with --allow-changes "
+                             "if they are Statistics Canada or Bank of Canada revisions.\n"
+                             + "\n".join(f"- {p}" for p in kept[:20]))
     try:
         folder = version.promote(staged, ver, site_dir, replace=replace,
                                  frozen=config.VERSIONS_FROZEN, backup_root=backup_root)
@@ -132,6 +140,8 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--site-dir", default=str(SITE_DIR))
     r.add_argument("--replace", action="store_true",
                    help="Rebuild the latest version in place (only while config.VERSIONS_FROZEN is False).")
+    r.add_argument("--allow-changes", action="store_true",
+                   help="With --replace: accept changed published values (source revisions).")
     sub.add_parser("docs", help="Build site/methodology.html from docs/methodology.md.")
     args = parser.parse_args(argv)
     if args.command == "docs":

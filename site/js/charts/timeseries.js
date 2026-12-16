@@ -75,6 +75,7 @@ export function draw(el, opts, { animate = true } = {}) {
   const d3 = globalThis.d3;
   el.__chartOpts = opts;
   observeResize(el, () => draw(el, el.__chartOpts, { animate: false }));
+  el.hidden = false;
 
   const width = Math.max(280, Math.floor(el.clientWidth || 640));
   const narrow = width < 520;
@@ -114,7 +115,14 @@ export function draw(el, opts, { animate = true } = {}) {
   const values = [];
   for (const d of drawn) for (const p of d.points) if (p.value !== null) values.push(p.value);
   for (const d of bandPts) for (const p of d.points) if (p.hi !== null) values.push(p.lo, p.hi);
-  let [lo, hi] = values.length ? d3.extent(values) : [0, 1];
+  // Nothing published in the window (an index first released later): no
+  // empty axes; the note under the chart says why.
+  if (!values.length) {
+    el.replaceChildren();
+    el.hidden = true;
+    return;
+  }
+  let [lo, hi] = d3.extent(values);
   if (opts.zero) { lo = Math.min(0, lo); hi = Math.max(0, hi); }
   const pad = (hi - lo || 1) * 0.08;
   const y = d3.scaleLinear().domain([opts.zero && lo >= 0 ? 0 : lo - pad, hi + pad]).nice(5).range([plotH, 0]);

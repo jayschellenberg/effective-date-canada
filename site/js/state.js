@@ -13,8 +13,8 @@ export const TYPES = [
 ];
 
 export const DEFAULT_CITY = "winnipeg";
-// The first selectable effective date. Phase 2 (history to 2010) moves it.
-export const EARLIEST = "2017-01-01";
+// The first selectable effective date (decision 0014).
+export const EARLIEST = "2010-01-01";
 
 const FIRST = /^(\d{4})-(0[1-9]|1[0-2])-01$/;
 const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
@@ -62,6 +62,17 @@ export function dateOptions(first, last) {
     if (m > 12) { m = 1; y += 1; }
   }
   return out.reverse();
+}
+
+// dateOptions grouped by year, newest year first: [{year, dates}].
+export function dateGroups(first, last) {
+  const groups = [];
+  for (const d of dateOptions(first, last)) {
+    const year = d.slice(0, 4);
+    if (!groups.length || groups[groups.length - 1].year !== year) groups.push({ year, dates: [] });
+    groups[groups.length - 1].dates.push(d);
+  }
+  return groups;
 }
 
 // Read the query string. `range` gives the first and last selectable dates
