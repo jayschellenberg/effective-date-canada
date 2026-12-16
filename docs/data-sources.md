@@ -37,23 +37,26 @@ Stored on the auction date, frequency `auction`. Rows with no term are overview 
 
 Reuse terms (https://www.bankofcanada.ca/terms/): content may be used, copied and distributed if the Bank is attributed as the source and changes are noted, with no suggestion of endorsement. Paid products must say the content is free on the Bank's site. Third-party content is not licensed. Request limits may not be circumvented.
 
-## Statistics Canada, Web Data Service (source keys `fin`, `bcpi`, `cmhc`, `permits`)
+## Statistics Canada, Web Data Service (source keys `fin`, `bcpi`, `cmhc`, `crspi`, `permits`)
 
 Endpoints: `getSeriesInfoFromCubePidCoord` (POST) to resolve each table and coordinate to a vector, then `getDataFromVectorByReferencePeriodRange` (GET). Base: `https://www150.statcan.gc.ca/t1/wds/rest/`.
 
 | File | Table | Coordinates (member ids) | Dating |
 |---|---|---|---|
 | `rates` (`fin`), withheld | 10-10-0122-01 | Canada; 3-month T-bill (56), GoC benchmark 2y (17), 3y (18), 5y (19), 7y (20), 10y (21), long (22) | Last Wednesday of the month |
-| `bcpi` | 18-10-0289-01 | Winnipeg (16) and 15-CMA composite (1); non-residential (7), high-rise apartment (3), low-rise apartment (4), office (9), shopping centre (11), warehouse (10), factory (13), school (16); division composite (1) | Quarter end |
-| `rental` (`cmhc`) | 34-10-0127-01 | Winnipeg (28) vacancy rate | October 31 of the survey year |
-| `rental` (`cmhc`) | 34-10-0133-01 | Winnipeg (134) and Brandon (130); apartment structures of six units and over (4); two-bedroom (3) | October 31 of the survey year |
-| `permits` | 34-10-0292-01 | Winnipeg (48); total (1), residential (4), non-residential (33), commercial (49), industrial (36), institutional and governmental (73); all types of work (1); value (1); unadjusted, current dollars (1) | Month end; values scaled from thousands to dollars |
+| `bcpi` | 18-10-0289-01 | Each city's CMA and the 15-CMA composite (1); non-residential (7), high-rise apartment (3), low-rise apartment (4), office (9), shopping centre (11), warehouse (10), factory (13), school (16); division composite (1) | Quarter end |
+| `rental` (`cmhc`) | 34-10-0127-01 | Each city's CMA vacancy rate | October 31 of the survey year |
+| `rental` (`cmhc`) | 34-10-0133-01 | Each city's CMA (and Brandon, 130, with Winnipeg); apartment structures of six units and over (4); two-bedroom (3) | October 31 of the survey year |
+| `crspi` | 18-10-0255-01 | Each city's CMA, or its province where the table has no index for the city (Moncton, London, Regina, Victoria); Canada for all building types, office, retail and industrial | Month end; 2019 = 100 |
+| `permits` | 34-10-0292-01 | Each city's CMA; total (1), residential (4), non-residential (33), commercial (49), industrial (36), institutional and governmental (73); all types of work (1); value (1); unadjusted, current dollars (1) | Month end; values scaled from thousands to dollars |
 
-Each series file records its vector id (`vector`) so a value can be checked in the table viewer.
+The member id of each city in each table is in `pipeline/ed/cities.py` (Winnipeg is 16 in the construction table, 28 and 134 in the rental tables and 48 in the permit table). Each refresh checks the geography Statistics Canada names for every series against the expected city or province (decision 0012). Ottawa is the Ontario part of Ottawa–Gatineau in every table.
 
-Reuse terms (https://www.statcan.gc.ca/en/reference/licence): the Statistics Canada Open Licence allows use, reproduction, distribution and sale, including commercial use. Derived products must say "Adapted from Statistics Canada, <product>, <reference date>. This does not constitute an endorsement by Statistics Canada of this product." The licence covers information Statistics Canada owns or licenses; it does not cover the CMHC rental tables (below) or table 10-10-0122-01.py` is False (see decision 0009).
+Each series records its vector id (`vector`) and the first date in its table (`first`), so a value can be checked in the table viewer. Commercial rent series also record the place they cover (`geo_label`) and whether it is a province standing in for the city (`fallback`).
 
-Reuse terms for `rental` (`cmhc`): tables 34-10-0127-01 and 34-10-0133-01 carry the footnote "These data are obtained from Canada Mortgage and Housing Corporation (CMHC) and are provided subject to CMHC Licence Agreement for the Use of Data" (https://www.cmhc-schl.gc.ca/about-us/terms-conditions/hmip-terms-conditions). The agreement allows use, reproduction, distribution and sale, including commercial use, and is revocable. The page credits the data "Adapted from Canada Mortgage and Housing Corporation" with CMHC's no-endorsement line; each CMHC series in `rental.json` carries CMHC's "Source: ... as is" reproduction notice in a `notice` field. Redistribution requires that recipients agree to the agreement, so the notices say so. CMHC's name and marks are not used other than to credit the data. See decision 0011.
+Reuse terms (https://www.statcan.gc.ca/en/reference/licence): the Statistics Canada Open Licence allows use, reproduction, distribution and sale, including commercial use. Derived products must say "Adapted from Statistics Canada, <product>, <reference date>. This does not constitute an endorsement by Statistics Canada of this product." The licence covers information Statistics Canada owns or licenses; it does not cover the CMHC rental tables (below) or table 10-10-0122-01, which a refresh does not fetch while `config.FIN_TABLE` is False (see decision 0009).
+
+Reuse terms for `rental` (`cmhc`): tables 34-10-0127-01 and 34-10-0133-01 carry the footnote "These data are obtained from Canada Mortgage and Housing Corporation (CMHC) and are provided subject to CMHC Licence Agreement for the Use of Data" (https://www.cmhc-schl.gc.ca/about-us/terms-conditions/hmip-terms-conditions). The agreement allows use, reproduction, distribution and sale, including commercial use, and is revocable. The page credits the data "Adapted from Canada Mortgage and Housing Corporation" with CMHC's no-endorsement line; each CMHC series in the city files carries CMHC's "Source: ... as is" reproduction notice in a `notice` field. Redistribution requires that recipients agree to the agreement, so the notices say so. CMHC's name and marks are not used other than to credit the data. See decision 0011.
 
 ## Citation forms
 

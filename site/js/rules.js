@@ -28,6 +28,8 @@ export const RULES = [
   `A streak sentence ("for the third straight quarter") when the Senior Loan Officer Survey shows net tightening, or net easing, by that same test for ${STREAK_QUARTERS} or more quarters in a row. A quarter of little net change ends a streak.`,
   `Government of Canada auction yields are the average yield at the latest auction of each term on or before the effective date, shown with the auction date. The 12-month change compares it with the latest auction of that term on or before the same date a year earlier, and is left out when that auction was more than ${AUCTION_WINDOW_DAYS} days before it.`,
   `Building permit values are summed over the ${PERMIT_MONTHS} months ending with the latest published month, and compared with the ${PERMIT_MONTHS} months before. A window with a missing month is not reported.`,
+  "A city's construction price change is compared with the 15-CMA composite only for the same quarter, and the two-bedroom rent is quoted with the vacancy rate only from the same October survey.",
+  "Commercial rents use the city's index where Statistics Canada publishes one, and otherwise the province's, named as such. With office, retail or industrial selected, the national index for that building type leads; Statistics Canada does not publish building types by city.",
   "Every figure is the latest one published on or before the effective date, by the release rules on this page, at its current revised value.",
   "Every number in the summary is read from the same values the sections show.",
 ];
@@ -63,6 +65,21 @@ export const BCPI_PLURAL = {
   warehouse: "warehouses",
   factory: "factories",
   school: "schools",
+};
+
+// The commercial rents index line that leads for each property type. Building
+// types exist only for Canada as a whole; other types use the city's index.
+export const CRSPI_FOR_TYPE = {
+  office: "office",
+  retail: "retail",
+  industrial: "industrial",
+};
+
+export const CRSPI_LABELS = {
+  all: "All building types",
+  office: "Office",
+  retail: "Retail",
+  industrial: "Industrial",
 };
 
 export const PERMITS_FOR_TYPE = {
@@ -108,6 +125,13 @@ export function ratioWords(r, verbs = ["rose", "fell", "were unchanged"]) {
   if (Math.abs(r) < 0.0005) return verbs[2];
   return r > 0 ? `${verbs[0]} ${format.pct(r, 1)}` : `${verbs[1]} ${format.pct(-r, 1)}`;
 }
+
+const MONTH_YEAR = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
+// "September 2026" for any date in that month.
+export const monthName = (iso) => MONTH_YEAR.format(new Date(`${iso.slice(0, 7)}-01T00:00:00Z`));
+
+// "Q3 2026" for a quarter-end date.
+export const quarterLabel = (iso) => `Q${Math.ceil(Number(iso.slice(5, 7)) / 3)} ${iso.slice(0, 4)}`;
 
 // "the third quarter of 2026" for a quarter-end date.
 export function quarterName(iso) {
@@ -181,25 +205,33 @@ export function summaryParts(ctx) {
   const sl = slosSentence(ctx.slos);
   if (sl) add(sl, "slos");
 
+  const place = ctx.cityLabel || "the city";
   const c = ctx.constructionLead;
   if (c && isNum(c.change12) && c.date) {
-    add(`Winnipeg construction prices for new ${BCPI_PLURAL[c.key]} ${ratioWords(c.change12)} in the 12 months to the end of ${quarterName(c.date)}.`, "bcpi");
+    add(`${place} construction prices for new ${BCPI_PLURAL[c.key]} ${ratioWords(c.change12)} in the 12 months to the end of ${quarterName(c.date)}.`, "bcpi");
   }
 
   const v = ctx.rental && ctx.rental.vacancy;
   if (v && isNum(v.value) && v.date) {
-    const rent = ctx.rental.rentWpg;
-    const rentText = rent && isNum(rent.value) ? ` The average two-bedroom rent was ${format.money(rent.value)} a month.` : "";
+    const rent = ctx.rental.rent;
+    // Quote the rent only from the same October survey as the vacancy rate.
+    const rentText = rent && isNum(rent.value) && rent.date && rent.date.slice(0, 4) === v.date.slice(0, 4)
+      ? ` The average two-bedroom rent was ${format.money(rent.value)} a month.` : "";
     const move = isNum(v.change12)
       ? (Math.abs(roundedBp(v.change12)) < 5 ? ", unchanged from a year earlier" : `, ${v.change12 > 0 ? "up" : "down"} from ${format.pct((v.value - v.change12) / 100, 1)} a year earlier`)
       : "";
-    add(`CMHC's October ${v.date.slice(0, 4)} Rental Market Survey put the Winnipeg apartment vacancy rate at ${format.pct(v.value / 100, 1)}${move}.${rentText}`, "cmhc");
+    add(`CMHC's October ${v.date.slice(0, 4)} Rental Market Survey put the ${place} apartment vacancy rate at ${format.pct(v.value / 100, 1)}${move}.${rentText}`, "cmhc");
+  }
+
+  const cr = ctx.commercialLead;
+  if (cr && isNum(cr.change12) && cr.date) {
+    add(`Statistics Canada's commercial rents index for ${crspiPlace(cr, place)} ${ratioWords(cr.change12, ["rose", "fell", "was unchanged"])} in the 12 months to ${monthName(cr.date)}.`, "crspi");
   }
 
   const pm = ctx.permitLead;
   if (pm && isNum(pm.sum) && pm.through) {
     const change = isNum(pm.change) ? `, ${pm.change >= 0 ? "up" : "down"} ${format.pct(Math.abs(pm.change), 1)} from the prior 12 months` : "";
-    add(`The value of ${permitNoun(pm.key)} issued in Winnipeg totalled ${bigMoney(pm.sum)} in the 12 months to ${format.longDate(pm.through)}${change}.`, "permits");
+    add(`The value of ${permitNoun(pm.key)} issued in ${place} totalled ${bigMoney(pm.sum)} in the 12 months to ${format.longDate(pm.through)}${change}.`, "permits");
   }
   return out;
 }
@@ -211,6 +243,15 @@ export function summary(ctx) {
 // The sources cited under the summary: those with a sentence, in order.
 export function summarySources(ctx) {
   return [...new Set(summaryParts(ctx).map((p) => p.source))];
+}
+
+// Where a commercial rents line is from, in words: "Winnipeg", "Saskatchewan
+// (Statistics Canada publishes no index for Regina)", "office space in Canada".
+export function crspiPlace(row, cityLabel) {
+  if (!row) return cityLabel;
+  if (row.scope === "national") return row.key === "all" ? "Canada" : `${row.key} space in Canada`;
+  if (row.fallback) return `${row.geo} (Statistics Canada publishes no index for ${cityLabel})`;
+  return row.geo || cityLabel;
 }
 
 // "building permits", "commercial building permits".
@@ -291,17 +332,36 @@ export function rollingSum(s, isoDate, n = PERMIT_MONTHS) {
 
 const minDate = (a, b) => (a && b ? (a < b ? a : b) : a || b);
 
-// data = {manifest, rates, target, slos, bcpi, rental, permits}; sel = {date, type}.
-export function context(data, sel) {
-  const { manifest, rates, target, slos, bcpi, rental, permits } = data;
-  const through = manifest.data_through || {};
-  const monthEnd = series.monthEndIso(sel.date);
-  // Sentences name the date of the CORRA value shown: the last business day
-  // with a value on or before the month end, never a future day.
-  const asOf = series.dateOn(rates.corra, monthEnd) || minDate(monthEnd, through.boc);
+const NO_ROLL = { through: null, sum: null, prior: null, change: null };
 
-  const t = targetOn(target, monthEnd);
-  const tYear = targetOn(target, series.shiftMonths(monthEnd, -12));
+// The city record from the manifest, or a bare one from the slug.
+export function cityInfo(manifest, slug) {
+  const found = ((manifest && manifest.cities) || []).find((c) => c.slug === slug);
+  return found || { slug, label: slug, province: "", crspi_fallback: false };
+}
+
+// The first reference date Statistics Canada publishes for a series, when it
+// is later than the cutoff: the exhibit says the index starts then.
+export function startsAfter(s, cutoff) {
+  return s && s.first && s.first > cutoff ? s.first : null;
+}
+
+// data = data.combine(): {manifest, rates, target, slos, national, city,
+// citySlug}, already cut by data.asOf. sel = {city, date, type}, date being
+// the effective date (the first of a month).
+export function context(data, sel) {
+  const { manifest, rates, target, slos } = data;
+  const national = data.national || {};
+  const local = data.city || {};
+  const city = cityInfo(manifest, sel.city || data.citySlug);
+  const through = manifest.data_through || {};
+  const cutoff = sel.date;
+  // Sentences name the date of the CORRA value shown: the last business day
+  // with a value on or before the effective date.
+  const asOf = series.dateOn(rates.corra, cutoff) || minDate(cutoff, through.boc);
+
+  const t = targetOn(target, cutoff);
+  const tYear = targetOn(target, series.shiftMonths(cutoff, -12));
   const policy = {
     key: "policy",
     label: "Target for the overnight rate",
@@ -311,12 +371,12 @@ export function context(data, sel) {
   };
   const rateRows = [
     policy,
-    rateRow("corra", "CORRA", rates.corra, monthEnd),
-    rateRow("prime", "Chartered bank prime rate", rates.prime, monthEnd),
-    rateRow("mortgage_5y", "5-year conventional mortgage (posted)", rates.mortgage_5y, monthEnd),
+    rateRow("corra", "CORRA", rates.corra, cutoff),
+    rateRow("prime", "Chartered bank prime rate", rates.prime, cutoff),
+    rateRow("mortgage_5y", "5-year conventional mortgage (posted)", rates.mortgage_5y, cutoff),
     // Table 10-10-0122-01 rows appear only when the data version carries
     // them; it is withheld pending permission (decision 0009).
-    ...FIN_ROWS.filter(([k]) => rates[k]).map(([k, label]) => rateRow(k, label, rates[k], monthEnd)),
+    ...FIN_ROWS.filter(([k]) => rates[k]).map(([k, label]) => rateRow(k, label, rates[k], cutoff)),
     // Auctions are read at asOf, the end of the rates chart, so the table,
     // the summary and the chart show the same auctions.
     ...AUCTION_ROWS.filter(([k]) => rates[k]).map(([k, label]) => auctionRow(k, label, rates[k], asOf)),
@@ -329,52 +389,84 @@ export function context(data, sel) {
     ["bus_nonprice", "Non-price conditions"],
   ].map(([k, label]) => {
     const s = slos[k];
-    const value = series.valueOn(s, monthEnd);
+    const value = series.valueOn(s, cutoff);
     const direction = slosDirection(value);
-    const streak = direction === 0 ? 0 : series.streak(s, monthEnd, (v) => slosDirection(v) === direction);
+    const streak = direction === 0 ? 0 : series.streak(s, cutoff, (v) => slosDirection(v) === direction);
     return {
       key: k,
       label,
       value,
       direction,
-      date: series.dateOn(s, monthEnd),
-      change12: series.change(s, monthEnd, 12),
+      date: series.dateOn(s, cutoff),
+      change12: series.change(s, cutoff, 12),
       streak,
-      streakAtStart: series.streakAtStart(s, monthEnd, streak),
+      streakAtStart: series.streakAtStart(s, cutoff, streak),
     };
   });
 
+  const bcpi = local.bcpi || {};
+  const composite = national.bcpi || {};
   const leadKey = BCPI_FOR_TYPE[sel.type] || "nonres";
   const construction = Object.keys(BCPI_LABELS).map((k) => {
-    const wpg = bcpi[`wpg_${k}`];
-    const cma = bcpi[`cma15_${k}`];
+    const own = bcpi[k];
+    const cma = composite[k];
+    const date = series.dateOn(own, cutoff);
+    const cmaDate = series.dateOn(cma, cutoff);
+    // Compared only for the same quarter.
+    const samePeriod = Boolean(date) && date === cmaDate;
     return {
       key: k,
       label: BCPI_LABELS[k],
-      value: series.valueOn(wpg, monthEnd),
-      date: series.dateOn(wpg, monthEnd),
-      change12: series.ratioChange(wpg, monthEnd, 12),
-      compositeChange12: series.ratioChange(cma, monthEnd, 12),
+      value: series.valueOn(own, cutoff),
+      date,
+      change12: series.ratioChange(own, cutoff, 12),
+      compositeChange12: samePeriod ? series.ratioChange(cma, cutoff, 12) : null,
+      compositeDate: cmaDate,
+      startsAfter: startsAfter(own, cutoff),
     };
   });
 
+  const rental = local.rental || {};
+  const rentRow = (k, label) => ({
+    ...rateRow(k, label, rental[k], cutoff),
+    change12: series.ratioChange(rental[k], cutoff, 12),
+  });
   const rentalCtx = {
-    vacancy: rateRow("wpg_vacancy", "Winnipeg apartment vacancy rate", rental.wpg_vacancy, monthEnd),
-    rentWpg: {
-      ...rateRow("wpg_rent_2br", "Winnipeg two-bedroom rent", rental.wpg_rent_2br, monthEnd),
-      change12: series.ratioChange(rental.wpg_rent_2br, monthEnd, 12),
-    },
-    rentBrandon: {
-      ...rateRow("brandon_rent_2br", "Brandon two-bedroom rent", rental.brandon_rent_2br, monthEnd),
-      change12: series.ratioChange(rental.brandon_rent_2br, monthEnd, 12),
-    },
+    vacancy: rateRow("vacancy", `${city.label} apartment vacancy rate`, rental.vacancy, cutoff),
+    rent: rentRow("rent_2br", `${city.label} two-bedroom average rent`),
+    // Extra rent lines a city carries (Brandon, under Winnipeg).
+    extras: Object.keys(rental).filter((k) => !["vacancy", "rent_2br"].includes(k))
+      .map((k) => rentRow(k, `${rental[k].label.split(" average")[0]} two-bedroom average rent`)),
   };
 
+  const crspiRow = (s, key, scope) => ({
+    key,
+    scope,
+    label: scope === "national" ? `Canada, ${CRSPI_LABELS[key].toLowerCase()}` : `${(s && s.geo_label) || city.label}, ${CRSPI_LABELS[key].toLowerCase()}`,
+    geo: scope === "national" ? "Canada" : (s && s.geo_label) || city.label,
+    fallback: Boolean(s && s.fallback),
+    value: series.valueOn(s, cutoff),
+    date: series.dateOn(s, cutoff),
+    change12: series.ratioChange(s, cutoff, 12),
+    startsAfter: startsAfter(s, cutoff),
+  });
+  const localRent = (local.crspi || {}).all;
+  const nationalRent = national.crspi || {};
+  const commercial = [
+    crspiRow(localRent, "all", "local"),
+    ...["all", "office", "retail", "industrial"].map((k) => crspiRow(nationalRent[k], k, "national")),
+  ];
+  const crspiLeadKey = CRSPI_FOR_TYPE[sel.type];
+  const commercialLead = crspiLeadKey
+    ? commercial.find((r) => r.scope === "national" && r.key === crspiLeadKey)
+    : commercial[0];
+
+  const permits = local.permits || {};
   const permitLeadKey = PERMITS_FOR_TYPE[sel.type] || "total";
   const permitRows = Object.keys(PERMIT_LABELS).map((k) => ({
     key: k,
     label: PERMIT_LABELS[k],
-    ...(rollingSum(permits[`wpg_${k}`], monthEnd) || { through: null, sum: null, prior: null, change: null }),
+    ...(rollingSum(permits[k], cutoff) || NO_ROLL),
   }));
 
   const own = lending[0];
@@ -387,19 +479,23 @@ export function context(data, sel) {
     auction: latest(rateRows.filter((r) => r.key.startsWith("auc_")).map((r) => r.date)),
     slos: latest(lending.map((r) => r.date)),
     bcpi: latest(construction.map((r) => r.date)),
-    cmhc: latest([rentalCtx.vacancy.date, rentalCtx.rentWpg.date, rentalCtx.rentBrandon.date]),
+    cmhc: latest([rentalCtx.vacancy.date, rentalCtx.rent.date, ...rentalCtx.extras.map((r) => r.date)]),
+    crspi: latest(commercial.map((r) => r.date)),
     permits: latest(permitRows.map((r) => r.through)),
   };
   return {
     refs,
-    month: sel.date,
-    monthEnd,
+    city: city.slug,
+    cityLabel: city.label,
+    province: city.province,
+    cutoff,
     asOf,
     type: sel.type,
     typeLabel: typeLabel(sel.type),
     rates: rateRows,
     policy,
     corra: row("corra").value,
+    mortgage5: row("mortgage_5y"),
     goc10: row("goc_10y"),
     goc5: row("goc_5y"),
     auc10: row("auc_10y"),
@@ -408,6 +504,8 @@ export function context(data, sel) {
     construction,
     constructionLead: construction.find((r) => r.key === leadKey),
     rental: rentalCtx,
+    commercial,
+    commercialLead,
     permits: permitRows,
     permitLead: permitRows.find((r) => r.key === permitLeadKey),
   };

@@ -15,7 +15,7 @@ function version(rates) {
   return {
     manifest: { generated: "2026-12-15", data_through: {} },
     rates: { corra: daily(["2026-11-27", "2026-11-30"], [2.5, 2.5]), ...rates },
-    target: { changes: [] }, slos: {}, bcpi: {}, rental: {}, permits: {},
+    target: { changes: [] }, slos: {}, national: {}, city: {}, citySlug: "winnipeg",
   };
 }
 
@@ -26,7 +26,7 @@ const AUCTIONS = {
   auc_10y: auction(["2025-10-01", "2025-11-20", "2026-11-30", "2026-12-20"], [3.0, 3.2, 3.6, 3.7]),
 };
 
-const view = (data, cutoff, date = "2026-11") => rules.context(dataMod.asOf(data, cutoff), { date, type: "all" });
+const view = (data, cutoff) => rules.context(dataMod.asOf(data, cutoff), { city: "winnipeg", date: cutoff, type: "all" });
 const text = (c) => rules.summary(c).join(" ");
 
 test("an auction is shown only from the day after it is held", () => {
@@ -59,7 +59,7 @@ test("the auction row, summary and source line agree once published", () => {
   ]);
 });
 
-test("auctions are read at the end of the rates chart, not the month end", () => {
+test("auctions are read at the end of the rates chart, not the effective date", () => {
   // CORRA stops on the 27th, so the chart ends there; the auction of the 30th
   // is left out of the table and summary too.
   const data = version(AUCTIONS);

@@ -3,125 +3,131 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Effective Date Canada: Winnipeg market conditions</title>
-  <meta name="description" content="Winnipeg real estate market conditions on a chosen effective date, with national rates, from public primary sources.">
+  <title>Effective Date Canada: market conditions for 15 Canadian cities</title>
+  <meta name="description" content="Real estate market conditions for 15 Canadian cities as of a chosen effective date, with national rates, from public primary sources.">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#f6f1e7" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#16150f" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#15181c" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="vendor/fonts/SourceSerif4-Regular.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="vendor/fonts/IBMPlexSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/print.css" media="print">
+  <!-- ?r= is the build revision: change it with every release of code or styles. -->
+  <link rel="stylesheet" href="css/base.css?r=2026-12-16b">
+  <link rel="stylesheet" href="css/print.css?r=2026-12-16b" media="print">
   <script src="vendor/d3.v7.9.0.min.js" defer></script>
-  <script type="module" src="js/conditions.js"></script>
+  <script type="module" src="js/conditions.js?r=2026-12-16b"></script>
 </head>
 <body class="is-loading">
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="page">
     <header class="masthead">
       <div class="masthead-inner">
-        <div>
-          <p class="wordmark"><a href="index.html">Effective Date <span class="wordmark-place">Canada</span></a></p>
-          <p class="dek">Winnipeg real estate market conditions as of a chosen month, with national rates and lending, from public agency data, credited under each exhibit.</p>
-        </div>
+        <p class="wordmark"><a href="index.html">Effective Date <span class="wordmark-place">Canada</span></a></p>
         <nav class="site-nav" aria-label="Pages">
           <ul>
             <li><a href="index.html" aria-current="page">Market conditions</a></li>
             <li><a href="methodology.html">Methodology</a></li>
           </ul>
         </nav>
+        <form class="controls no-print" id="selector" onsubmit="return false" aria-label="Choose the city, property type and effective date">
+          <label class="control"><span class="control-label">City</span>
+            <select id="city-select"><option>Winnipeg</option></select></label>
+          <label class="control"><span class="control-label">Property type</span>
+            <select id="type-select"><option>All property types</option></select></label>
+          <label class="control"><span class="control-label">Effective date</span>
+            <select id="date-select"><option>Latest</option></select></label>
+        </form>
       </div>
     </header>
 
     <main id="main" tabindex="-1">
-      <header class="page-head conditions-head">
-        <h1 class="visually-hidden">Market conditions</h1>
-        <form class="sentence" id="selector" onsubmit="return false">
-          <p class="sentence-text">
-            Winnipeg market conditions for
-            <label class="visually-hidden" for="type-select">Property type</label>
-            <select id="type-select" class="sentence-select"><option>All</option></select><span class="print-only" id="type-print"></span>
-            as of
-            <label class="visually-hidden" for="date-select">Effective date</label>
-            <select id="date-select" class="sentence-select"><option>Latest month</option></select><span class="print-only" id="date-print"></span>.
-          </p>
-        </form>
-        <p class="selector-meta" id="selector-meta" hidden></p>
+      <header class="page-head">
+        <h1 id="page-title">Market conditions</h1>
+        <p class="page-asof" id="page-asof">Real estate market conditions for 15 Canadian cities as of a chosen date, from public agency data credited under each exhibit.</p>
+        <p class="print-only">City: <span id="city-print"></span>. Property type: <span id="type-print"></span>. Effective date: <span id="date-print"></span>.</p>
         <p class="state-note" id="state-note" role="status" hidden></p>
         <p class="load-status" id="load-status" role="status">Loading the data.</p>
       </header>
 
       <section class="exhibit summary-exhibit" aria-labelledby="summary-title">
         <h2 class="exhibit-title" id="summary-title">Summary</h2>
+        <div class="tiles" id="tiles"></div>
         <div class="summary" id="summary" aria-live="polite"></div>
         <p class="source-line" id="summary-source"></p>
       </section>
 
-      <section class="exhibit" aria-labelledby="rates-title">
-        <p class="kicker">Rates</p>
-        <h2 class="exhibit-title" id="rates-title">Rates on the effective date</h2>
-        <p class="dek" id="rates-dek"></p>
-        <div class="exhibit-body chart-box" id="rates-chart"></div>
-        <table class="data-table" id="rates-table">
-          <caption class="visually-hidden">Canadian interest rates on the effective date and their change from a year earlier</caption>
-          <thead><tr><th scope="col">Rate</th><th scope="col" class="num">Observed</th><th scope="col" class="num">Value</th><th scope="col" class="num">Change from a year earlier</th></tr></thead>
-          <tbody></tbody>
-        </table>
-        <p class="source-line" id="rates-source"></p>
-      </section>
-
-      <section class="exhibit" aria-labelledby="lending-title">
-        <p class="kicker">Lending conditions</p>
-        <h2 class="exhibit-title" id="lending-title">Business lending conditions</h2>
-        <p class="dek" id="lending-dek"></p>
-        <div class="exhibit-body chart-box" id="lending-chart"></div>
-        <table class="data-table" id="lending-table">
-          <caption class="visually-hidden">Bank of Canada Senior Loan Officer Survey, balance of opinion on business lending conditions</caption>
-          <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Survey</th><th scope="col" class="num">Balance of opinion</th><th scope="col" class="num">Run</th></tr></thead>
-          <tbody></tbody>
-        </table>
-        <p class="source-line" id="lending-source"></p>
-      </section>
-
-      <section class="exhibit" aria-labelledby="construction-title">
-        <p class="kicker">Construction cost</p>
-        <h2 class="exhibit-title" id="construction-title">Construction cost</h2>
-        <p class="dek" id="construction-dek"></p>
-        <div class="exhibit-body chart-box" id="construction-chart"></div>
-        <table class="data-table" id="construction-table">
-          <caption class="visually-hidden">Winnipeg building construction price indexes and their 12-month change</caption>
-          <thead><tr><th scope="col">Building type</th><th scope="col" class="num">Quarter</th><th scope="col" class="num">Index</th><th scope="col" class="num">12-month change</th><th scope="col" class="num">15-CMA 12-month change</th></tr></thead>
-          <tbody></tbody>
-        </table>
-        <p class="source-line" id="construction-source"></p>
-      </section>
-
-      <section class="exhibit" aria-labelledby="rental-title">
-        <p class="kicker">Rental market</p>
-        <h2 class="exhibit-title" id="rental-title">Rental market</h2>
-        <p class="dek" id="rental-dek"></p>
-        <div class="exhibit-body chart-box" id="rental-chart"></div>
-        <table class="data-table" id="rental-table">
-          <caption class="visually-hidden">CMHC Rental Market Survey vacancy rate and average rents for Winnipeg and Brandon</caption>
-          <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Survey</th><th scope="col" class="num">Value</th><th scope="col" class="num">Change from a year earlier</th></tr></thead>
-          <tbody></tbody>
-        </table>
-        <p class="source-line" id="rental-source"></p>
-      </section>
-
-      <section class="exhibit" aria-labelledby="permits-title">
-        <p class="kicker">Building permits</p>
-        <h2 class="exhibit-title" id="permits-title">Building permits</h2>
-        <p class="dek" id="permits-dek"></p>
-        <div class="exhibit-body chart-box" id="permits-chart"></div>
-        <table class="data-table" id="permits-table">
-          <caption class="visually-hidden">Value of Winnipeg building permits over 12 months, by category</caption>
-          <thead><tr><th scope="col">Category</th><th scope="col" class="num">12 months to</th><th scope="col" class="num">Value</th><th scope="col" class="num">Prior 12 months</th><th scope="col" class="num">Change</th></tr></thead>
-          <tbody></tbody>
-        </table>
-        <p class="source-line" id="permits-source"></p>
-      </section>
+      <div class="cards">
+        <section class="exhibit wide" aria-labelledby="rates-title">
+          <p class="kicker">Rates, national</p>
+          <h2 class="exhibit-title" id="rates-title">Rates on the effective date</h2>
+          <p class="dek" id="rates-dek"></p>
+          <div class="exhibit-body chart-box" id="rates-chart"></div>
+          <table class="data-table" id="rates-table">
+            <caption class="visually-hidden">Canadian interest rates on the effective date and their change from a year earlier</caption>
+            <thead><tr><th scope="col">Rate</th><th scope="col" class="num">Observed</th><th scope="col" class="num">Value</th><th scope="col" class="num">Change from a year earlier</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p class="source-line" id="rates-source"></p>
+        </section>
+        <section class="exhibit wide" aria-labelledby="construction-title">
+          <p class="kicker">Construction cost</p>
+          <h2 class="exhibit-title" id="construction-title">Construction cost</h2>
+          <p class="dek" id="construction-dek"></p>
+          <div class="exhibit-body chart-box" id="construction-chart"></div>
+          <table class="data-table" id="construction-table">
+            <caption class="visually-hidden">Building construction price indexes for the city and their 12-month change</caption>
+            <thead><tr><th scope="col">Building type</th><th scope="col" class="num">Quarter</th><th scope="col" class="num">Index</th><th scope="col" class="num">12-month change</th><th scope="col" class="num">15-CMA 12-month change</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p class="source-line" id="construction-source"></p>
+        </section>
+        <section class="exhibit" aria-labelledby="rental-title">
+          <p class="kicker">Rental market</p>
+          <h2 class="exhibit-title" id="rental-title">Rental market</h2>
+          <p class="dek" id="rental-dek"></p>
+          <div class="exhibit-body chart-box" id="rental-chart"></div>
+          <table class="data-table" id="rental-table">
+            <caption class="visually-hidden">CMHC Rental Market Survey vacancy rate and average two-bedroom rents</caption>
+            <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Survey</th><th scope="col" class="num">Value</th><th scope="col" class="num">Change from a year earlier</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p class="source-line" id="rental-source"></p>
+        </section>
+        <section class="exhibit" aria-labelledby="commercial-title">
+          <p class="kicker">Commercial rents</p>
+          <h2 class="exhibit-title" id="commercial-title">Commercial rents</h2>
+          <p class="dek" id="commercial-dek"></p>
+          <div class="exhibit-body chart-box" id="commercial-chart"></div>
+          <table class="data-table" id="commercial-table">
+            <caption class="visually-hidden">Statistics Canada commercial rents services price index for the city and Canada</caption>
+            <thead><tr><th scope="col">Index</th><th scope="col" class="num">Month</th><th scope="col" class="num">Index (2019 = 100)</th><th scope="col" class="num">12-month change</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p class="source-line" id="commercial-source"></p>
+        </section>
+        <section class="exhibit" aria-labelledby="permits-title">
+          <p class="kicker">Building permits</p>
+          <h2 class="exhibit-title" id="permits-title">Building permits</h2>
+          <p class="dek" id="permits-dek"></p>
+          <div class="exhibit-body chart-box" id="permits-chart"></div>
+          <table class="data-table" id="permits-table">
+            <caption class="visually-hidden">Value of building permits over 12 months, by category</caption>
+            <thead><tr><th scope="col">Category</th><th scope="col" class="num">12 months to</th><th scope="col" class="num">Value</th><th scope="col" class="num">Prior 12 months</th><th scope="col" class="num">Change</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p class="source-line" id="permits-source"></p>
+        </section>
+        <section class="exhibit" aria-labelledby="lending-title">
+          <p class="kicker">Lending conditions, national</p>
+          <h2 class="exhibit-title" id="lending-title">Business lending conditions</h2>
+          <p class="dek" id="lending-dek"></p>
+          <div class="exhibit-body chart-box" id="lending-chart"></div>
+          <table class="data-table" id="lending-table">
+            <caption class="visually-hidden">Bank of Canada Senior Loan Officer Survey, balance of opinion on business lending conditions</caption>
+            <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Survey</th><th scope="col" class="num">Balance of opinion</th><th scope="col" class="num">Run</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p class="source-line" id="lending-source"></p>
+        </section>
+      </div>
 
       <section class="exhibit cite-box" aria-labelledby="cite-title">
         <h2 class="exhibit-title" id="cite-title">Cite this page</h2>
@@ -136,7 +142,7 @@
 
     <footer class="site-footer">
       <p>This site reports public data. It is not an appraisal and does not replace an appraiser&rsquo;s own market analysis.</p>
-      <p>Construction price indexes and building permits are adapted from Statistics Canada under the Statistics Canada Open Licence. This does not constitute an endorsement by Statistics Canada of this product. Rental vacancy and rent figures are adapted from Canada Mortgage and Housing Corporation&rsquo;s Rental Market Survey, as loaded into Statistics Canada tables 34-10-0127-01 and 34-10-0133-01, under the <a href="https://www.cmhc-schl.gc.ca/about-us/terms-conditions/hmip-terms-conditions">CMHC Licence Agreement for the Use of Data</a>; use of those figures is subject to that agreement. This does not constitute an endorsement by Canada Mortgage and Housing Corporation of this product. Bank of Canada content is used under the Bank&rsquo;s terms of use; the Bank does not endorse this site.</p>
+      <p>Construction price indexes, commercial rents and building permits are adapted from Statistics Canada under the Statistics Canada Open Licence. This does not constitute an endorsement by Statistics Canada of this product. Rental vacancy and rent figures are adapted from Canada Mortgage and Housing Corporation&rsquo;s Rental Market Survey, as loaded into Statistics Canada tables 34-10-0127-01 and 34-10-0133-01, under the <a href="https://www.cmhc-schl.gc.ca/about-us/terms-conditions/hmip-terms-conditions">CMHC Licence Agreement for the Use of Data</a>; use of those figures is subject to that agreement. This does not constitute an endorsement by Canada Mortgage and Housing Corporation of this product. Bank of Canada content is used under the Bank&rsquo;s terms of use; the Bank does not endorse this site.</p>
       <p>Adapted from <a href="https://github.com/justincgohn/effective-date">Effective Date</a> by Justin C Gohn (MIT licence).</p>
     </footer>
   </div>

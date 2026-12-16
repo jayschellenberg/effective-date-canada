@@ -137,13 +137,52 @@ def test_notices_follow_the_sources_published():
 
 
 def test_cmhc_series_carry_their_data_notice(monkeypatch):
-    specs = {"wpg_vacancy": statcan.SPECS["rental"]["wpg_vacancy"]}
-    monkeypatch.setitem(statcan.SPECS, "rental", specs)
-    monkeypatch.setattr(statcan, "vector_ids", lambda s: {"wpg_vacancy": (733354, 0)})
+    spec = statcan.local_specs()["city/winnipeg/rental/vacancy"]
+    monkeypatch.setattr(statcan, "local_specs", lambda: {"city/winnipeg/rental/vacancy": spec})
+    monkeypatch.setattr(statcan, "vector_ids", lambda s: {"city/winnipeg/rental/vacancy": (733354, 0)})
     points = [{"refPer": f"{y}-01-01", "value": 2.0 + y % 3, "scalarFactorCode": 0, "releaseTime": f"{y + 1}-01-15T08:30"}
-              for y in (2016, 2017)]
+              for y in (2008, 2016, 2017)]
     monkeypatch.setattr(statcan.http, "fetch", lambda url, **k: json.dumps(
         [{"status": "SUCCESS", "object": {"vectorId": 733354, "vectorDataPoint": points}}]))
-    monkeypatch.setattr(statcan, "check_newest_lag", lambda *a: None)
-    out = statcan.fetch_stem("rental")
-    assert out["wpg_vacancy"]["notice"] == sources.cmhc_data_notice("2016-10-31", "2017-10-31")
+    out = statcan.fetch_local()["cities"]["winnipeg"]["rental"]["vacancy"]
+    # 2008 is before ANNUAL_START: not published, but recorded as the first point.
+    assert out["dates"] == ["2016-10-31", "2017-10-31"] and out["first"] == "2008-10-31"
+    assert out["notice"] == sources.cmhc_data_notice("2016-10-31", "2017-10-31")
+
+
+def test_geography_must_match_the_city():
+    statcan.check_geography("k", "Ottawa\u2013Gatineau, Ontario part, Ontario/Quebec;Office building", "ottawa-gatineau, ontario part")
+    statcan.check_geography("k", "Montr\u00e9al, Quebec", "montreal, quebec")
+    with pytest.raises(ValueError, match="expected 'victoria, british columbia'"):
+        statcan.check_geography("k", "Victoriaville, Quebec", "victoria, british columbia")
+    with pytest.raises(ValueError):
+        statcan.check_geography("k", "Ottawa-Gatineau, Quebec part, Ontario/Quebec", "ottawa-gatineau, ontario part")
+
+
+def test_every_city_spec_names_its_own_geography():
+    from ed.cities import CITIES
+    specs = statcan.local_specs()
+    for c in CITIES:
+        mine = {k: v for k, v in specs.items() if k.startswith(f"city/{c.slug}/")}
+        assert len([k for k in mine if "/bcpi/" in k]) == 8
+        assert len([k for k in mine if "/permits/" in k]) == 6
+        for k, v in mine.items():
+            if k.endswith("brandon_rent_2br"):
+                continue
+            want = c.province.lower() if (k.endswith("/crspi/all") and c.crspi_fallback) else c.match
+            assert v["match"] == want, k
+    fallbacks = sorted(c.slug for c in CITIES if c.crspi_fallback)
+    assert fallbacks == ["london", "moncton", "regina", "victoria"]
+
+
+def test_release_wide_lag_check_covers_every_new_month():
+    # Commercial rents: one release carries April to September.
+    pts = [{"refPer": f"2026-{m:02d}-01", "value": 1.0, "releaseTime": "2026-11-19T08:30"} for m in range(4, 10)]
+    statcan.check_newest_lag(statcan.CRSPI, "k", pts)  # April waited 203 days, under 240
+    late = [{"refPer": "2026-01-01", "value": 1.0, "releaseTime": "2026-11-19T08:30"}] + pts
+    with pytest.raises(ValueError, match="2026-01-01"):
+        statcan.check_newest_lag(statcan.CRSPI, "k", late)
+    # Other tables: a revised older quarter in the newest release is not a first release.
+    bcpi = [{"refPer": "2026-01-01", "value": 1.0, "releaseTime": "2026-11-05T08:30"},
+            {"refPer": "2026-07-01", "value": 1.0, "releaseTime": "2026-11-05T08:30"}]
+    statcan.check_newest_lag(statcan.BCPI, "k", bcpi)

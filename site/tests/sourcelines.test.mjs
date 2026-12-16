@@ -58,7 +58,7 @@ for (const { page, script } of PAGES) {
   });
 }
 
-const REFS = { boc: "2026-12-10", fin: "2026-11-25", slos: "2026-09-30", bcpi: "2026-09-30", cmhc: "2025-10-31", permits: "2026-10-31" };
+const REFS = { boc: "2026-12-10", fin: "2026-11-25", slos: "2026-09-30", bcpi: "2026-09-30", cmhc: "2025-10-31", crspi: "2026-09-30", permits: "2026-10-31" };
 
 test("source lines follow the Source or Adapted from form and carry both dates", () => {
   const manifest = JSON.parse(read("data/v/2026-12/manifest.json"));
@@ -85,7 +85,7 @@ test("a source with no figure on the page is not cited", () => {
 
 test("every Statistics Canada table is credited with Adapted from", () => {
   const manifest = JSON.parse(read("data/v/2026-12/manifest.json"));
-  for (const key of ["bcpi", "permits"]) {
+  for (const key of ["bcpi", "permits", "crspi"]) {
     assert.ok(cite.sourceLines(manifest, REFS, [key])[0].startsWith("Adapted from Statistics Canada"), key);
   }
 });
@@ -110,9 +110,15 @@ test("the footer credits each licensor and links the CMHC licence", () => {
     assert.match(footer, /href="https:\/\/www\.cmhc-schl\.gc\.ca\/about-us\/terms-conditions\/hmip-terms-conditions"/, page);
     assert.match(footer, /the Bank does not endorse this site/, page);
     // CMHC's name appears only to credit its data, not in the masthead.
-    const dek = html.match(/<p class="dek">([^<]*)<\/p>/)[1];
-    assert.doesNotMatch(dek, /CMHC|Mortgage and Housing/, page);
+    const head = html.slice(0, html.indexOf("</header>"));
+    assert.doesNotMatch(head, /CMHC|Mortgage and Housing/, page);
   }
+});
+
+test("a province's commercial rents index is named in the source line", () => {
+  const manifest = JSON.parse(read("data/v/2026-12/manifest.json"));
+  const [line] = cite.sourceLines(manifest, REFS, ["crspi"], { crspi: "Saskatchewan index; Statistics Canada publishes none for Regina." });
+  assert.equal(line, "Adapted from Statistics Canada, Commercial rents services price index, monthly (table 18-10-0255-01). Saskatchewan index; Statistics Canada publishes none for Regina. Latest month used: September 2026. Retrieved December 16, 2026.");
 });
 
 test("a withheld source has no citation even with a date", () => {

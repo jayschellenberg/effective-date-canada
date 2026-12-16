@@ -1,5 +1,7 @@
-// URL state for the home page: ?date=YYYY-MM&type=<slug>&v=YYYY-MM.
+// URL state for the home page: ?city=<slug>&date=YYYY-MM-01&type=<slug>&v=YYYY-MM.
 // Pure functions. The controller reads location.search and writes history.
+// Effective dates are the first of a month (decision 0013): "as of December 1,
+// 2026" shows every figure published on or before December 1.
 
 export const TYPES = [
   { slug: "all", label: "All property types" },
@@ -10,7 +12,15 @@ export const TYPES = [
   { slug: "institutional", label: "Institutional" },
 ];
 
-const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+export const DEFAULT_CITY = "winnipeg";
+// The first selectable effective date. Phase 2 (history to 2010) moves it.
+export const EARLIEST = "2017-01-01";
+
+const FIRST = /^(\d{4})-(0[1-9]|1[0-2])-01$/;
+const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
+const DAY = /^(\d{4})-(0[1-9]|1[0-2])-\d{2}$/;
+const MONTH_NAME = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" });
+const firstName = (iso) => MONTH_NAME.format(new Date(`${iso}T00:00:00Z`));
 
 export function typeLabel(slug) {
   return (TYPES.find((t) => t.slug === slug) || TYPES[0]).label;
@@ -34,30 +44,60 @@ export function resolveVersion(v, versions) {
   return { v, note: null };
 }
 
-// Read the query string. `range` gives the first and last months with data;
-// a date outside it, or a missing one, falls back to range.default (the latest
-// complete month) or, without one, the latest month.
-export function read(search, versions, range = {}) {
+// The first of the month a data version was generated: its latest
+// selectable date. firstOfMonth("2026-12-16") is "2026-12-01".
+export function firstOfMonth(generated) {
+  const match = /^(\d{4})-(\d{2})/.exec(generated || "");
+  return match ? `${match[1]}-${match[2]}-01` : null;
+}
+
+// Every selectable date from first to last, newest first.
+export function dateOptions(first, last) {
+  const out = [];
+  let [y, m] = first.split("-").map(Number);
+  const [ly, lm] = last.split("-").map(Number);
+  while (y < ly || (y === ly && m <= lm)) {
+    out.push(`${y}-${String(m).padStart(2, "0")}-01`);
+    m += 1;
+    if (m > 12) { m = 1; y += 1; }
+  }
+  return out.reverse();
+}
+
+// Read the query string. `range` gives the first and last selectable dates
+// (both the first of a month); a missing or bad date falls back to range.latest.
+// `cities` lists the slugs the data version carries.
+export function read(search, versions, range = {}, cities = [DEFAULT_CITY]) {
   const params = new URLSearchParams(search || "");
   const notes = [];
 
   const version = resolveVersion(params.get("v"), versions);
   if (version.note) notes.push(version.note);
 
+  const rawCity = params.get("city");
+  let city = cities.includes(DEFAULT_CITY) ? DEFAULT_CITY : cities[0];
+  if (rawCity) {
+    if (cities.includes(rawCity)) city = rawCity;
+    else notes.push(`City ${shown(rawCity)} not found. Showing Winnipeg.`);
+  }
+
+  const earliest = range.earliest ?? EARLIEST;
   const latest = range.latest ?? null;
-  // With no date, show range.default (the latest complete month) when it is in range.
-  const fallback = range.default
-    && (!range.earliest || range.default >= range.earliest)
-    && (!latest || range.default <= latest)
-    ? range.default : latest;
-  const rawDate = params.get("date");
-  let date = fallback;
+  let date = latest;
+  let rawDate = params.get("date");
+  if (rawDate && MONTH.test(rawDate)) {
+    // A bare month is read as its first day.
+    notes.push(`Date ${shown(rawDate)} is read as ${firstName(`${rawDate}-01`)}.`);
+    rawDate = `${rawDate}-01`;
+  }
   if (rawDate) {
-    const inRange = MONTH.test(rawDate)
-      && (!range.earliest || rawDate >= range.earliest)
-      && (!latest || rawDate <= latest);
+    const inRange = FIRST.test(rawDate) && rawDate >= earliest && (!latest || rawDate <= latest);
     if (inRange) date = rawDate;
-    else notes.push(`Date ${shown(rawDate)} is outside the data. Showing the latest complete month.`);
+    else if (DAY.test(rawDate) && !FIRST.test(rawDate)) {
+      notes.push(`Effective dates are the first of a month; ${shown(rawDate)} is not. Showing the latest date.`);
+    } else {
+      notes.push(`Date ${shown(rawDate)} is outside the data. Showing the latest date.`);
+    }
   }
 
   const rawType = params.get("type");
@@ -67,20 +107,9 @@ export function read(search, versions, range = {}) {
     else notes.push(`Property type ${shown(rawType)} not found. Showing all types.`);
   }
 
-  return { date, type, v: version.v, note: notes.length ? notes.join(" ") : null };
+  return { city, date, type, v: version.v, note: notes.length ? notes.join(" ") : null };
 }
 
-// The latest complete month: the month before the month the data was
-// generated. completeMonth("2026-12-13") is "2026-11". Later months stay
-// selectable and show as preliminary.
-export function completeMonth(generated) {
-  const match = /^(\d{4})-(\d{2})/.exec(generated || "");
-  if (!match) return null;
-  const total = Number(match[1]) * 12 + Number(match[2]) - 2;
-  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, "0")}`;
+export function write({ city, date, type, v }) {
+  return `?city=${city}&date=${date}&type=${type}&v=${v}`;
 }
-
-export function write({ date, type, v }) {
-  return `?date=${date}&type=${type}&v=${v}`;
-}
-

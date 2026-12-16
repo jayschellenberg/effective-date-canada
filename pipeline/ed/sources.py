@@ -10,7 +10,7 @@ The Bank of Canada's terms ask that the Bank be named as the source and that
 changes be noted.
 """
 
-from ed.rates.statcan import BCPI, FIN, PERMITS, RENT, TABLES, VACANCY
+from ed.rates.statcan import BCPI, CRSPI, FIN, PERMITS, RENT, TABLES, VACANCY
 
 BOC = "Bank of Canada"
 STATCAN = "Statistics Canada"
@@ -84,6 +84,12 @@ SOURCES = {
         "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3410029201",
         "citation": f"Adapted from {STATCAN}, {TABLES[PERMITS]}. <Reference date>. {STATCAN_NOTE}",
     },
+    "crspi": {
+        "publisher": f"Adapted from {STATCAN}",
+        "series": TABLES[CRSPI],
+        "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810025501",
+        "citation": f"Adapted from {STATCAN}, {TABLES[CRSPI]}. <Reference date>. {STATCAN_NOTE}",
+    },
 }
 
 BOC_CHANGES = [
@@ -102,7 +108,7 @@ def _boc_notice(changes: list[str]) -> str:
 # Sources credited "Adapted from Statistics Canada" under the Open Licence.
 # fin is not one: it is Bank of Canada material outside the Open Licence, and
 # its attribution follows whatever permission is granted (decision 0009).
-STATCAN_OPEN = {"bcpi", "permits"}
+STATCAN_OPEN = {"bcpi", "permits", "crspi"}
 BOC_KEYS = {"boc", "slos", "auction"}
 
 

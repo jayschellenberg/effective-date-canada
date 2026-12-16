@@ -168,7 +168,7 @@ export function draw(el, opts, { animate = true } = {}) {
 
   const line = d3.line().defined((p) => p.value !== null).x((p) => x(p.date)).y((p) => y(p.value));
   const toneColor = { accent: "var(--accent)", compare: "var(--compare)", ink: "var(--ink)", muted: "var(--ink-muted)", faint: "var(--ink-faint)" };
-  const toneWidth = { accent: 2.25, compare: 2, ink: 1.75, muted: 1.5, faint: 1.25 };
+  const toneWidth = { accent: 2, compare: 1.75, ink: 1.5, muted: 1.5, faint: 1.25 };
   g.select("g.lines").selectAll("path").data(drawn, (d) => d.s.key).join("path")
     .attr("fill", "none").attr("stroke-linejoin", "round").attr("stroke-linecap", "round")
     .attr("stroke", (d) => toneColor[d.s.tone] || toneColor.ink)
@@ -213,16 +213,23 @@ export function draw(el, opts, { animate = true } = {}) {
       .attr("text-anchor", anchorEnd ? "end" : "start").attr("class", "note-event").text(a.label);
   }
 
-  // Marker on the effective date, with a dot where each line meets it.
+  // The effective date as a thin vertical rule. Each line gets a dot on its
+  // last published point, which for a quarterly or annual series can be
+  // months before the effective date: the gap shows how old the figure is.
   const markerDate = opts.marker && opts.marker >= start && opts.marker <= end ? opts.marker : null;
   const mk = g.select("g.marker");
   mk.selectAll("line").data(markerDate ? [markerDate] : []).join("line")
     .attr("y1", 0).attr("y2", plotH).attr("stroke", "var(--accent)").attr("stroke-width", 1)
+    .attr("stroke-dasharray", "3 3")
     .attr("x1", (d) => x(parse(d))).attr("x2", (d) => x(parse(d)));
-  const dots = markerDate ? ends.filter((e) => e.v !== null && e.s.sample !== "dots") : [];
+  const dots = ends
+    .filter((e) => e.v !== null && e.s.sample !== "dots")
+    .map((e) => ({ ...e, at: e.s.sample === "daily" ? end : series.dateOn(e.s, end) }))
+    .filter((e) => e.at && e.at >= start);
   mk.selectAll("circle").data(dots, (d) => d.s.key).join("circle")
-    .attr("r", 3).attr("fill", (d) => toneColor[d.s.tone] || toneColor.ink)
-    .attr("cx", x(parse(markerDate || end)))
+    .attr("r", 3.25).attr("fill", (d) => toneColor[d.s.tone] || toneColor.ink)
+    .attr("stroke", "var(--surface)").attr("stroke-width", 1.5)
+    .attr("cx", (d) => x(parse(d.at)))
     .transition(t).attr("cy", (d) => y(d.v));
 
   // Direct labels at the right edge, pushed apart so they never overlap.

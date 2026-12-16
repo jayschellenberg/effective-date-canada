@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-16: 15 cities, commercial rents, first-of-month dates, new design
+
+Version 2026-12, not yet relied on, was rebuilt in place (decision 0006 amendment).
+
+- Cities: 15 census metropolitan areas, chosen from a selector; Winnipeg is the default (decision 0012). Each city's construction, rental, commercial rent and permit series are in `city/<slug>.json`; national series are in `national.json`.
+- Commercial rents: Statistics Canada's commercial rents services price index (table 18-10-0255-01), for each city or its province (Moncton, London, Regina and Victoria have no city index), and for Canada by building type.
+- Effective dates are the first of the month, from January 1, 2017 (decision 0013). Links carry the city: `?city=&date=YYYY-MM-01&type=&v=`.
+- Rebuild: 243 series added; CORRA and the policy rate now run to December 14, 2026. No Winnipeg value already in the version changed.
+- Design: new layout with a sticky selector bar, summary tiles and two-column exhibit cards; new chart colours checked for colour-blind contrast in light and dark modes; the system font replaces the bundled serif fonts.
+- The summary quotes the two-bedroom rent only with a vacancy rate from the same survey, and compares a city's construction index with the composite only for the same quarter.
+
+Spot-checked on December 16, 2026 against Statistics Canada's Web Data Service by vector, with each series title. All values match the site:
+
+| City | Office construction index, Q3 2026 (18-10-0289-01) | Permits, October 2026, total (34-10-0292-01) | Commercial rents, September 2026 (18-10-0255-01) | Vacancy, October 2025 (34-10-0127-01) |
+|---|---|---|---|---|
+| Calgary | 113.5 | $869,518,000 | 110.6 | 5.0% |
+| Québec | 119.8 | $160,822,000 | 113.4 | 2.6% |
+| Ottawa (Ontario part) | 110.2 | $335,760,000 | 111.5 | 3.1% |
+| Regina | 118.9 | $79,980,000 | 103.5 (Saskatchewan) | 2.7% |
+
 ## 2026-12-15: version 2026-12 spot-checked
 
 - Policy rate: 2.75% from the Bank of Canada's December 9, 2026 announcement (up 25 basis points from 2.50%). Valet, and so the site, dates the change December 10, the day after the announcement; the methodology now says so.

@@ -1,6 +1,6 @@
 # Methodology
 
-This page says how every figure on Effective Date Canada is built. The site covers Winnipeg: local construction, rental and permit data for Winnipeg (and Brandon rents), with national rates and lending conditions. It is written for appraisers, lenders, assessors and lawyers who need to cite a figure and defend it.
+This page says how every figure on Effective Date Canada is built. The site covers 15 census metropolitan areas (Victoria, Vancouver, Calgary, Edmonton, Saskatoon, Regina, Winnipeg, London, Toronto, Ottawa (Ontario part), Montréal, Québec, Moncton, Halifax and St. John's): local construction, rental, commercial rent and permit data for each, with national rates and lending conditions. These are the cities found in all of Statistics Canada's local tables the site uses (decision 0012). It is written for appraisers, lenders, assessors and lawyers who need to cite a figure and defend it.
 
 The site page `site/methodology.html` is generated from `docs/methodology.md` by `python -m ed docs`, so the two always match. Endpoints, series codes and reuse terms are in `docs/data-sources.md`.
 
@@ -8,13 +8,13 @@ The site page `site/methodology.html` is generated from `docs/methodology.md` by
 
 ### The effective date
 
-The page shows the market as of the end of a chosen month, from December 2016 to the month the data was built. A link carries the month, the property type and the data version: `?date=YYYY-MM&type=<slug>&v=YYYY-MM`.
+The effective date is the first day of a month: "as of December 1, 2026" shows every figure published on or before December 1, 2026 (decision 0013). Dates run from January 1, 2017 to the first of the month the data was built, so a chosen date is always in the past when the data is built. A link carries the city, the date, the property type and the data version: `?city=<slug>&date=YYYY-MM-01&type=<slug>&v=YYYY-MM`. A link with a bare month (`date=2026-11`) is read as the first of that month, with a note.
 
-With no month in the link, the page opens the latest complete month: the month before the month the data was built. A month that is not over can still be chosen. The page then says so and lists how far the main sources run.
+With no date in the link, the page opens the latest date. With no city, it opens Winnipeg.
 
 ### How each source is dated
 
-Every value is the latest observation published on or before the end of the chosen month (see the next section). This table gives the reference date each observation is stored on.
+Every value is the latest observation published on or before the effective date (see the next section). This table gives the reference date each observation is stored on.
 
 | Source | Date stored | Example |
 |---|---|---|
@@ -26,8 +26,9 @@ Every value is the latest observation published on or before the end of the chos
 | Building construction price indexes | The quarter end | The third quarter of 2026 is stored as 2026-09-30 |
 | CMHC vacancy rate and average rents | October 31 of the survey year | The October 2025 survey is stored as 2025-10-31 |
 | Building permits | The last day of the month | October 2026 is stored as 2026-10-31 |
+| Commercial rents services price index | The last day of the month | September 2026 is stored as 2026-09-30 |
 
-The "as of" date in the summary is the date of the CORRA observation used: the last business day with a value on or before the month end.
+The "as of" date in the summary is the date of the CORRA observation used: the last business day with a value on or before the effective date.
 
 ### When a figure counts as published
 
@@ -35,7 +36,7 @@ A figure is shown for an effective date only once it counts as published by that
 
 | Source | Availability date |
 |---|---|
-| Target for the overnight rate | The day of the change, which is not before the Bank's announcement. Valet records each new target from the day after the announcement: the increase announced on December 9, 2026 appears on December 10, so the chart's tick for it is on December 10. This only matters for a month whose last day is an announcement day |
+| Target for the overnight rate | The day of the change, which is not before the Bank's announcement. Valet records each new target from the day after the announcement: the increase announced on December 9, 2026 appears on December 10, so the chart's tick for it is on December 10. This only matters when the effective date is an announcement day |
 | CORRA | The day after the observation |
 | Prime rate, 5-year conventional mortgage rate | Seven days after the weekly observation |
 | Government of Canada yields, Treasury bill (withheld pending permission; see decision 0009) | The earlier of Statistics Canada's latest release date for the value and 45 days after the last Wednesday |
@@ -43,17 +44,20 @@ A figure is shown for an effective date only once it counts as published by that
 | Senior Loan Officer Survey | The Bank's release date where known (each quarter through 2019, and the third quarter of 2026, released November 20, 2026); otherwise the last day of the second month after the quarter |
 | Building construction price indexes | The earlier of Statistics Canada's latest release date and 75 days after the quarter end |
 | Building permits | The earlier of Statistics Canada's latest release date and 75 days after the month end |
+| Commercial rents services price index | The earlier of Statistics Canada's latest release date and 240 days after the month end. The index comes out two quarters at a time, about 150 to 210 days after the oldest month in the release |
 | CMHC vacancy rate and average rents | The date Statistics Canada loaded the survey into its tables |
 
-Statistics Canada gives a release date for each value, but it is the latest release, revisions included: every 2018 to 2024 permit value now carries a June 2025 date. The first release is not kept. For tables that are revised, the site therefore takes the earlier of that date and a deliberately late estimate of the first release, well past the usual lag (yields about 2 days, construction prices about 30, permits about 40). The cost is that a figure can appear on the page a month or more after it really came out. Both are on or after the true first release. The estimates are conservative judgments, not published dates: a figure can appear on the page somewhat later than it really came out, and an unusually late first release could exceed an estimate. Each refresh checks the newest value of every Statistics Canada series, whose release date is its first, and stops if it came out later than the estimate allows.
+Statistics Canada gives a release date for each value, but it is the latest release, revisions included: every 2018 to 2024 permit value now carries a June 2025 date. The first release is not kept. For tables that are revised, the site therefore takes the earlier of that date and a deliberately late estimate of the first release, well past the usual lag (yields about 2 days, construction prices about 30, permits about 40). The cost is that a figure can appear on the page a month or more after it really came out. Both are on or after the true first release. The estimates are conservative judgments, not published dates: a figure can appear on the page somewhat later than it really came out, and an unusually late first release could exceed an estimate. Each refresh checks the newest value of every Statistics Canada series, whose release date is its first, and stops if it came out later than the estimate allows. For the commercial rents index, which releases several months at once, every month in the newest release is checked.
 
 The CMHC tables are not revised, so their release date is used as it stands. Statistics Canada has loaded the October survey from late November to, in 2024, June of the following year. CMHC's own reports usually come out earlier, in December or January, so for an effective date between the two the page shows the previous year's survey even though CMHC had published the newer one. Check CMHC's Rental Market Report when that matters.
 
-Figures are shown at their current revised values, not as first published. Each monthly version keeps the values as they stood when it was built, so a cited version shows the same numbers later.
+Figures are shown at their current revised values, not as first published. Each version keeps the values as they stood when it was built, so a cited version shows the same numbers later.
 
-### Frozen versions
+### Versions
 
-Each monthly refresh writes a new folder, `site/data/v/YYYY-MM/`, and never edits an older one. A link with `v=` always shows the same numbers. A link to an older version shows a note that a newer version exists.
+Each monthly refresh writes a new folder, `site/data/v/YYYY-MM/`. A link with `v=` shows that version's numbers. A link to an older version shows a note that a newer version exists.
+
+The site is in development and nobody relies on it yet, so for now the latest version may be rebuilt in place (`python -m ed refresh --replace`). The refresh lists every value that changed before it replaces the folder. From lock-in, versions are frozen: a refresh never edits an existing folder, and a cited link always shows the cited numbers (decision 0006).
 
 ## Written summary
 
@@ -99,17 +103,25 @@ The survey covers business lending in general: small business, commercial and co
 
 ## Construction cost
 
-Statistics Canada's building construction price indexes measure the price contractors charge to build a fixed set of model buildings. The site shows the Winnipeg census metropolitan area index for each building type, all trade divisions combined, and the 12-month change for the same building type in the 15-CMA composite for comparison. The chart rebases each index to 100 at its first value in the five years shown.
+Statistics Canada's building construction price indexes measure the price contractors charge to build a fixed set of model buildings. The site shows the city's census metropolitan area index for each building type, all trade divisions combined, and the 12-month change for the same building type in the 15-CMA composite for comparison, when both are for the same quarter. The chart rebases each index to 100 at its first value in the five years shown.
 
-The Winnipeg indexes start in the first quarter of 2017, so their 12-month change starts in the first quarter of 2018.
+The indexes start at different times: in 1981 for Halifax, Montréal, Ottawa, Toronto, Calgary, Edmonton and Vancouver; in the first quarter of 2017 for Winnipeg, Saskatoon, St. John's and Moncton; and in the first quarter of 2023 for Québec, London, Regina and Victoria. Before a city's index starts, the exhibit says when it starts. The 12-month change starts a year after the index.
 
 ## Rental market
 
-CMHC's Rental Market Survey is taken each October. The site shows the Winnipeg census metropolitan area vacancy rate for privately initiated apartment structures of six units and over, and the average two-bedroom rent in the same structures for Winnipeg and Brandon. The vacancy change is in percentage points; the rent change is a percent.
+CMHC's Rental Market Survey is taken each October. The site shows the city's census metropolitan area vacancy rate for privately initiated apartment structures of six units and over, and the average two-bedroom rent in the same structures (for Winnipeg, Brandon's rent too). The vacancy change is in percentage points; the rent change is a percent. The summary quotes the rent with the vacancy rate only when both come from the same October survey.
+
+## Commercial rents
+
+Statistics Canada's commercial rents services price index (table 18-10-0255-01) tracks the rent for the same office, retail and industrial space over time, monthly, with 2019 = 100. The site shows the city's index for all building types and, for comparison, Canada's index for all types, office, retail and industrial. Building types are published for Canada only, so with office, retail or industrial selected the national line for that type leads the exhibit and the summary.
+
+Statistics Canada publishes no index for Moncton, London, Regina or Victoria. For those cities the site shows the province's index (New Brunswick, Ontario, Saskatchewan, British Columbia), and the exhibit, summary, source line and citation say so.
+
+The index starts in January 2019, so its 12-month change starts in January 2020. It is released two quarters at a time, five to seven months after the month.
 
 ## Building permits
 
-Statistics Canada's monthly building permit table gives the value of permits issued in the Winnipeg census metropolitan area by type of building. Values are in current dollars, not seasonally adjusted, for all types of work. The site sums the 12 months ending with the latest published month on or before the effective date, so one large project does not swing the figure. The table starts in January 2018, so the first 12-month total is for December 2018.
+Statistics Canada's monthly building permit table gives the value of permits issued in the city's census metropolitan area by type of building. Values are in current dollars, not seasonally adjusted, for all types of work. The site sums the 12 months ending with the latest published month on or before the effective date, so one large project does not swing the figure. The table starts in January 2018, so the first 12-month total is for December 2018.
 
 Non-residential is the sum of commercial, industrial and institutional and governmental.
 
@@ -117,9 +129,11 @@ Non-residential is the sum of commercial, industrial and institutional and gover
 
 - The site reports public data. It is not an appraisal and does not replace an appraiser's own market analysis.
 - There is no capitalization rate, sale price or commercial vacancy series. Canada has no public primary source for them; the private surveys that publish them cannot be redistributed. See decision 0001.
-- There are no loan terms or operating expense benchmarks. Canada has no public loan-level commercial mortgage disclosure like the U.S. SEC's Form ABS-EE filings.
+- There are no loan terms, and no operating expense benchmarks yet. Canada has no public loan-level commercial mortgage disclosure like the U.S. SEC's Form ABS-EE filings.
 - Rental data covers purpose-built apartments in structures of six units and over. It does not cover condominiums, secondary rentals or houses.
 - Brandon rents come from CMHC's survey of centres of 10,000 people and over. Brandon has no vacancy series in the census metropolitan area table.
+- Ottawa is the Ontario part of the Ottawa–Gatineau census metropolitan area in every table, because the construction and commercial rent tables publish only that part.
+- Provinces are not offered: the construction price and permit tables the site uses are published by census metropolitan area, not by province.
 
 ## Sources
 
@@ -132,6 +146,7 @@ Non-residential is the sum of commercial, industrial and institutional and gover
 | `bcpi` | Statistics Canada, table 18-10-0289-01 | Building construction price indexes | Statistics Canada Open Licence |
 | `cmhc` | Canada Mortgage and Housing Corporation, Rental Market Survey, from Statistics Canada tables 34-10-0127-01 and 34-10-0133-01 | Vacancy rate, average rents | CMHC Licence Agreement for the Use of Data (decision 0011) |
 | `permits` | Statistics Canada, table 34-10-0292-01 | Building permits | Statistics Canada Open Licence |
+| `crspi` | Statistics Canada, table 18-10-0255-01 | Commercial rents services price index | Statistics Canada Open Licence |
 
 Figures adapted from Statistics Canada are credited "Adapted from Statistics Canada, <table>, <reference date>. This does not constitute an endorsement by Statistics Canada of this product." The rental figures are CMHC data, which Statistics Canada provides under CMHC's own licence rather than the Open Licence; they are credited "Adapted from Canada Mortgage and Housing Corporation, Rental Market Survey, <reference date>. This does not constitute an endorsement by Canada Mortgage and Housing Corporation of this product.", and the data files carry CMHC's notice for reproductions, which says use of the figures is subject to CMHC's licence. Bank of Canada content is used under the Bank's terms of use; the changes made are that the value on or before each date is selected from the Bank's daily and weekly series, survey quarters are dated to their quarter end, and, for auction results, the latest auction of each term on or before each date is selected. The Bank does not endorse this site.
 
@@ -139,11 +154,12 @@ Each source line under an exhibit names the reference date of the latest figure 
 
 ## Checks
 
-- The pipeline matches each Statistics Canada series to its table and coordinate, not to the order of the answer, and the tests check this.
+- The pipeline matches each Statistics Canada series to its table and coordinate, not to the order of the answer, and checks that the geography Statistics Canada names for the series is the city (or province) expected. The tests check both.
 - Each Statistics Canada series must carry the scale (units, thousands) and unit of measure expected for its table; any other code stops the refresh.
 - Before a version is written, every series is checked: dates in order, a value and an availability date for each date, a minimum number of values, and a last value recent enough for its source. A failure stops the refresh and writes nothing to the site.
 - Permit categories add up: residential plus non-residential equals the total, and commercial, industrial and institutional equal non-residential.
 - A refresh does not fetch table 10-10-0122-01 or the auction results while they are withheld, and stops if any of their series reaches a version; a test checks that no committed version carries them. When either is turned on, a refresh stops if any of its series is missing.
 - Auction results are checked as they are read: a past auction with no yield, a malformed or out-of-range value, or two auctions of one series on one day stops the refresh. The last Treasury bill auction may be at most 30 days old, the 2-year 60, the 5-year 90 and the 10-year 120.
-- Before each version is committed, spot-check the policy rate, the Winnipeg office construction index and Winnipeg permits against the Statistics Canada table viewer, and note it in `CHANGELOG.md`.
-- A test builds the summary from the real data for every property type at several dates and checks that no figure reads NaN, null or undefined.
+- Before each version is committed, spot-check the policy rate and, for Winnipeg and at least two other cities, the office construction index, permits and commercial rents against the Statistics Canada table viewer, and note it in `CHANGELOG.md`.
+- A version folder over 8 MB stops the refresh before it is published.
+- A test builds the summary from the real data for every city and property type at several dates and checks that no figure reads NaN, null or undefined.

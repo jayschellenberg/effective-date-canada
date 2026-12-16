@@ -68,6 +68,10 @@ def body(md: str) -> tuple[str, list[tuple[str, str]]]:
     return "\n".join(out), toc
 
 
+# The site's build revision, as in site/index.html. Change both together.
+REVISION = "2026-12-16b"
+
+
 def page(md: str) -> str:
     content, toc = body(md)
     items = "".join(f'<li><a href="#{s}">{html.escape(t)}</a></li>' for s, t in toc)
@@ -80,8 +84,8 @@ def page(md: str) -> str:
   <meta name="description" content="How each figure on Effective Date Canada is built, and where the data comes from.">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/print.css" media="print">
+  <link rel="stylesheet" href="css/base.css?r={REVISION}">
+  <link rel="stylesheet" href="css/print.css?r={REVISION}" media="print">
 </head>
 <body>
   <!-- Generated from docs/methodology.md by `python -m ed docs`. Do not edit by hand. -->
@@ -89,10 +93,7 @@ def page(md: str) -> str:
   <div class="page">
     <header class="masthead">
       <div class="masthead-inner">
-        <div>
-          <p class="wordmark"><a href="index.html">Effective Date <span class="wordmark-place">Canada</span></a></p>
-          <p class="dek">Winnipeg real estate market conditions as of a chosen month, with national rates and lending, from public agency data, credited under each exhibit.</p>
-        </div>
+        <p class="wordmark"><a href="index.html">Effective Date <span class="wordmark-place">Canada</span></a></p>
         <nav class="site-nav" aria-label="Pages">
           <ul>
             <li><a href="index.html">Market conditions</a></li>
@@ -113,7 +114,7 @@ def page(md: str) -> str:
     </main>
     <footer class="site-footer">
       <p>This site reports public data. It is not an appraisal and does not replace an appraiser&rsquo;s own market analysis.</p>
-      <p>Construction price indexes and building permits are adapted from Statistics Canada under the Statistics Canada Open Licence. This does not constitute an endorsement by Statistics Canada of this product. Rental vacancy and rent figures are adapted from Canada Mortgage and Housing Corporation&rsquo;s Rental Market Survey, as loaded into Statistics Canada tables 34-10-0127-01 and 34-10-0133-01, under the <a href="https://www.cmhc-schl.gc.ca/about-us/terms-conditions/hmip-terms-conditions">CMHC Licence Agreement for the Use of Data</a>; use of those figures is subject to that agreement. This does not constitute an endorsement by Canada Mortgage and Housing Corporation of this product. Bank of Canada content is used under the Bank&rsquo;s terms of use; the Bank does not endorse this site.</p>
+      <p>Construction price indexes, commercial rents and building permits are adapted from Statistics Canada under the Statistics Canada Open Licence. This does not constitute an endorsement by Statistics Canada of this product. Rental vacancy and rent figures are adapted from Canada Mortgage and Housing Corporation&rsquo;s Rental Market Survey, as loaded into Statistics Canada tables 34-10-0127-01 and 34-10-0133-01, under the <a href="https://www.cmhc-schl.gc.ca/about-us/terms-conditions/hmip-terms-conditions">CMHC Licence Agreement for the Use of Data</a>; use of those figures is subject to that agreement. This does not constitute an endorsement by Canada Mortgage and Housing Corporation of this product. Bank of Canada content is used under the Bank&rsquo;s terms of use; the Bank does not endorse this site.</p>
       <p>Adapted from <a href="https://github.com/justincgohn/effective-date">Effective Date</a> by Justin C Gohn (MIT licence).</p>
     </footer>
   </div>

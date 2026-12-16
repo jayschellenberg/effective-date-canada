@@ -27,9 +27,13 @@ def fake_build(log, fin=False, auction=False):
         "rates": rates,
         "target": {"source": "boc", "changes": [{"date": "2026-12-10", "rate": 2.75, "available": "2026-12-10"}]},
         "slos": {"bus_overall": _series(["2026-09-30"], [-6.5], "slos")},
-        "bcpi": {"wpg_office": _series(["2026-09-30"], [110.1], "bcpi")},
-        "rental": {"wpg_vacancy": _series(["2025-10-31"], [2.8], "cmhc")},
-        "permits": {"wpg_total": _series(["2026-10-31"], [3.5e8], "permits")},
+        "national": {"bcpi": {"office": _series(["2026-09-30"], [108.0], "bcpi")}},
+        "cities": {"winnipeg": {
+            "bcpi": {"office": _series(["2026-09-30"], [110.1], "bcpi")},
+            "rental": {"vacancy": _series(["2025-10-31"], [2.8], "cmhc")},
+            "permits": {"total": _series(["2026-10-31"], [3.5e8], "permits")},
+            "crspi": {"all": _series(["2026-09-30"], [113.7], "crspi")},
+        }},
     }
 
 
@@ -38,16 +42,20 @@ def no_check(payloads, generated):
 
 
 def _args(tmp_path, **kw):
-    return type("A", (), {"site_dir": str(tmp_path), "version": "2026-12", **kw})()
+    # Backups go under tmp_path, never the real cache folder.
+    return type("A", (), {"site_dir": str(tmp_path), "version": "2026-12",
+                          "backup_dir": str(tmp_path / "backups"), **kw})()
 
 
 def test_refresh_writes_version_and_data_through(tmp_path):
     folder = cli.refresh(_args(tmp_path), log=lambda _: None, builder=fake_build, checker=no_check)
     manifest = json.loads((folder / "manifest.json").read_text())
     # boc is the earliest last date of its series: policy (12-10), not corra.
-    assert manifest["data_through"] == {"boc": "2026-12-10", "slos": "2026-09-30",
-                                        "bcpi": "2026-09-30", "cmhc": "2025-10-31", "permits": "2026-10-31"}
-    assert set(manifest["sources"]) == {"boc", "slos", "bcpi", "cmhc", "permits"}
+    assert manifest["data_through"] == {"boc": "2026-12-10", "slos": "2026-09-30", "bcpi": "2026-09-30",
+                                        "cmhc": "2025-10-31", "permits": "2026-10-31", "crspi": "2026-09-30"}
+    assert set(manifest["sources"]) == {"boc", "slos", "bcpi", "cmhc", "permits", "crspi"}
+    assert manifest["series_through"]["city/winnipeg/bcpi/office"] == "2026-09-30"
+    assert manifest["default_city"] == "winnipeg" and len(manifest["cities"]) == 15
 
 
 def test_fin_series_cite_and_date_when_enabled(tmp_path, monkeypatch):
@@ -56,13 +64,13 @@ def test_fin_series_cite_and_date_when_enabled(tmp_path, monkeypatch):
                          builder=lambda log: fake_build(log, fin=True), checker=no_check)
     manifest = json.loads((folder / "manifest.json").read_text())
     assert manifest["data_through"]["fin"] == "2026-11-25"
-    assert manifest["series_through"]["rates.goc_10y"] == "2026-11-25"
+    assert manifest["series_through"]["rates/goc_10y"] == "2026-11-25"
     assert "fin" in manifest["sources"]
 
 
 def test_withheld_fin_series_stop_the_refresh(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "FIN_TABLE", False)
-    with pytest.raises(SystemExit, match="rates.goc_10y: source fin is withheld"):
+    with pytest.raises(SystemExit, match="rates/goc_10y: source fin is withheld"):
         cli.refresh(_args(tmp_path), log=lambda _: None,
                     builder=lambda log: fake_build(log, fin=True), checker=no_check)
     assert not (tmp_path / "data").exists()
@@ -75,6 +83,7 @@ def _stub_fetchers(monkeypatch):
     monkeypatch.setattr(boc, "fetch_slos", lambda: {})
     monkeypatch.setattr(boc, "target_changes", lambda s: {"changes": []})
     monkeypatch.setattr(statcan, "fetch_stem", lambda stem: calls["stems"].append(stem) or {})
+    monkeypatch.setattr(statcan, "fetch_local", lambda: {"national": {}, "cities": {}})
 
     def fake_auctions():
         calls["auctions"] += 1
@@ -112,7 +121,7 @@ def test_build_fetches_auctions_when_enabled(monkeypatch):
 
 def test_withheld_auction_series_stop_the_refresh(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "AUCTION_YIELDS", False)
-    with pytest.raises(SystemExit, match=r"rates.auc_10y: source auction is withheld \(config.AUCTION_YIELDS is False\)"):
+    with pytest.raises(SystemExit, match=r"rates/auc_10y: source auction is withheld \(config.AUCTION_YIELDS is False\)"):
         cli.refresh(_args(tmp_path), log=lambda _: None,
                     builder=lambda log: fake_build(log, auction=True), checker=no_check)
     assert not (tmp_path / "data").exists()
@@ -125,9 +134,9 @@ def test_enabled_source_missing_a_series_stops_the_refresh(tmp_path, monkeypatch
         out = fake_build(log, auction=True)
         del out["rates"]["auc_tbill_3m"]
         return out
-    with pytest.raises(SystemExit, match="rates.auc_tbill_3m: missing"):
+    with pytest.raises(SystemExit, match="rates/auc_tbill_3m: missing"):
         cli.refresh(_args(tmp_path), log=lambda _: None, builder=build, checker=no_check)
-    with pytest.raises(SystemExit, match="rates.auc_2y: missing"):
+    with pytest.raises(SystemExit, match="rates/auc_2y: missing"):
         cli.refresh(_args(tmp_path), log=lambda _: None, builder=fake_build, checker=no_check)
     assert not (tmp_path / "data").exists()
 
@@ -161,9 +170,10 @@ def test_committed_versions_credit_cmhc_under_its_licence():
     # Stable requirements, not today's exact wording: frozen versions keep
     # their text (decision 0006), but none may credit CMHC data to
     # Statistics Canada (decision 0011).
+    from ed import version
     for folder in sorted(VERSIONS.iterdir()):
         manifest = json.loads((folder / "manifest.json").read_text())
-        rental = json.loads((folder / "rental.json").read_text())
+        rental = {qid: s for qid, s in version.load_series(folder).items() if "/rental/" in qid}
         has_cmhc = any(s["source"] == "cmhc" for s in rental.values())
         assert ("cmhc" in manifest["sources"]) == has_cmhc, folder.name
         if not has_cmhc:
@@ -221,7 +231,7 @@ def test_refresh_refuses_existing_and_older_versions(tmp_path):
 def test_lagging_series_sets_data_through(tmp_path):
     def build(log):
         out = fake_build(log)
-        out["permits"]["wpg_res"] = _series(["2026-08-31"], [1e8], "permits")
+        out["cities"]["winnipeg"]["permits"]["res"] = _series(["2026-08-31"], [1e8], "permits")
         return out
     folder = cli.refresh(_args(tmp_path), log=lambda _: None, builder=build, checker=no_check)
     manifest = json.loads((folder / "manifest.json").read_text())
@@ -232,3 +242,27 @@ def test_failed_validation_writes_nothing(tmp_path):
     with pytest.raises(SystemExit, match="nothing was written"):
         cli.refresh(_args(tmp_path), log=lambda _: None, builder=fake_build)
     assert not (tmp_path / "data").exists()
+
+
+def test_replace_rebuilds_the_latest_version_only_while_unfrozen(tmp_path, monkeypatch):
+    cli.refresh(_args(tmp_path), log=lambda _: None, builder=fake_build, checker=no_check)
+    monkeypatch.setattr(config, "VERSIONS_FROZEN", True)
+    with pytest.raises(SystemExit, match="frozen"):
+        cli.refresh(_args(tmp_path, replace=True), log=lambda _: None, builder=fake_build, checker=no_check)
+    monkeypatch.setattr(config, "VERSIONS_FROZEN", False)
+    logged = []
+    cli.refresh(_args(tmp_path, replace=True), log=logged.append, builder=fake_build, checker=no_check)
+    assert any(line.startswith("Version 2026-12\nCompared with 2026-12.") for line in logged)
+    assert not (tmp_path / "backups").exists() or not list((tmp_path / "backups").iterdir())
+
+
+def test_committed_versions_cover_every_city():
+    from ed import cities, version
+    for folder in sorted(VERSIONS.iterdir()):
+        manifest = json.loads((folder / "manifest.json").read_text())
+        if manifest.get("layout") != 2:
+            continue
+        assert [c["slug"] for c in manifest["cities"]] == [c.slug for c in cities.CITIES]
+        ids = set(version.load_series(folder))
+        from ed import validate
+        assert validate.expected_ids() <= ids, folder.name

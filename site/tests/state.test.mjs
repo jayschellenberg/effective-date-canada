@@ -3,40 +3,57 @@ import assert from "node:assert/strict";
 import * as state from "../js/state.js";
 
 const VERSIONS = ["2026-12", "2026-11"];
-const RANGE = { earliest: "2016-12", latest: "2026-12" };
+const RANGE = { earliest: "2017-01-01", latest: "2026-12-01" };
+const CITIES = ["victoria", "winnipeg", "regina"];
 
-test("state.read reads date, type and version", () => {
-  const got = state.read("?date=2026-11&type=office&v=2026-12", VERSIONS, RANGE);
-  assert.deepEqual(got, { date: "2026-11", type: "office", v: "2026-12", note: null });
+test("state.read reads city, date, type and version", () => {
+  const got = state.read("?city=regina&date=2026-11-01&type=office&v=2026-12", VERSIONS, RANGE, CITIES);
+  assert.deepEqual(got, { city: "regina", date: "2026-11-01", type: "office", v: "2026-12", note: null });
 });
 
-test("state.read defaults to the latest month, all types, latest version", () => {
-  const got = state.read("", VERSIONS, RANGE);
-  assert.deepEqual(got, { date: "2026-12", type: "all", v: "2026-12", note: null });
+test("state.read defaults to Winnipeg, the latest date, all types, latest version", () => {
+  const got = state.read("", VERSIONS, RANGE, CITIES);
+  assert.deepEqual(got, { city: "winnipeg", date: "2026-12-01", type: "all", v: "2026-12", note: null });
 });
 
-test("state.read defaults to the latest complete month when given one", () => {
-  const range = { ...RANGE, default: state.completeMonth("2026-12-13") };
-  assert.equal(range.default, "2026-11");
-  assert.equal(state.read("", VERSIONS, range).date, "2026-11");
-  // December stays selectable.
-  assert.equal(state.read("?date=2026-12", VERSIONS, range).date, "2026-12");
-  // A bad date falls back to the complete month too.
-  assert.equal(state.read("?date=2031-01", VERSIONS, range).date, "2026-11");
+test("dates run from January 1, 2017 to the first of the build month", () => {
+  assert.equal(state.read("?date=2017-01-01", VERSIONS, RANGE, CITIES).date, "2017-01-01");
+  assert.equal(state.read("?date=2026-12-01", VERSIONS, RANGE, CITIES).date, "2026-12-01");
+  const early = state.read("?date=2016-12-01", VERSIONS, RANGE, CITIES);
+  assert.equal(early.date, "2026-12-01");
+  assert.match(early.note, /Date 2016-12-01 is outside the data/);
+  assert.equal(state.read("?date=2027-01-01", VERSIONS, RANGE, CITIES).date, "2026-12-01");
 });
 
-test("completeMonth is the month before the generated month", () => {
-  assert.equal(state.completeMonth("2026-12-13"), "2026-11");
-  assert.equal(state.completeMonth("2027-01-02"), "2026-12");
-  assert.equal(state.completeMonth(null), null);
+test("a bare month is read as its first day, with a note", () => {
+  const got = state.read("?date=2026-11&type=office", VERSIONS, RANGE, CITIES);
+  assert.equal(got.date, "2026-11-01");
+  assert.equal(got.note, "Date 2026-11 is read as November 1, 2026.");
+  // The 2016-12 month normalises to a date before the range.
+  assert.equal(state.read("?date=2016-12", VERSIONS, RANGE, CITIES).date, "2026-12-01");
+  assert.equal(state.read("?date=2017-01", VERSIONS, RANGE, CITIES).date, "2017-01-01");
 });
 
-test("state.read falls back on a bad date or type with a note", () => {
-  const got = state.read("?date=2031-01&type=castle", VERSIONS, RANGE);
-  assert.equal(got.date, "2026-12");
+test("a day other than the first is refused", () => {
+  const got = state.read("?date=2026-11-30", VERSIONS, RANGE, CITIES);
+  assert.equal(got.date, "2026-12-01");
+  assert.match(got.note, /Effective dates are the first of a month; 2026-11-30 is not/);
+});
+
+test("state.read falls back on a bad city or type with a note", () => {
+  const got = state.read("?city=atlantis&type=castle", VERSIONS, RANGE, CITIES);
+  assert.equal(got.city, "winnipeg");
   assert.equal(got.type, "all");
-  assert.match(got.note, /Date 2031-01 is outside the data/);
+  assert.match(got.note, /City atlantis not found\. Showing Winnipeg\./);
   assert.match(got.note, /Property type castle not found/);
+});
+
+test("firstOfMonth and dateOptions", () => {
+  assert.equal(state.firstOfMonth("2026-12-16"), "2026-12-01");
+  assert.equal(state.firstOfMonth(null), null);
+  const opts = state.dateOptions("2025-11-01", "2026-02-01");
+  assert.deepEqual(opts, ["2026-02-01", "2026-01-01", "2025-12-01", "2025-11-01"]);
+  assert.equal(state.dateOptions(state.EARLIEST, "2026-12-01").length, 120);
 });
 
 test("resolveVersion falls back with note", () => {
@@ -54,10 +71,9 @@ test("resolveVersion notes a newer version", () => {
   assert.equal(got.note, "This link shows data version 2026-11. A newer version, 2026-12, is available.");
 });
 
-test("state.write puts date, type and version in the query", () => {
-  assert.equal(state.write({ date: "2026-11", type: "office", v: "2026-12" }), "?date=2026-11&type=office&v=2026-12");
+test("state.write puts city, date, type and version in the query, and read gives them back", () => {
+  const sel = { city: "regina", date: "2026-11-01", type: "office", v: "2026-12" };
+  const url = state.write(sel);
+  assert.equal(url, "?city=regina&date=2026-11-01&type=office&v=2026-12");
+  assert.deepEqual(state.read(url, VERSIONS, RANGE, CITIES), { ...sel, note: null });
 });
-
-// ---------- Expense page filters ----------
-
-const YEARS = { years: [2015, 2026], defaultEnd: 2025 };

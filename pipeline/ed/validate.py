@@ -9,27 +9,26 @@ from __future__ import annotations
 from datetime import date
 
 from ed.config import SWITCHES
-from ed.version import SERIES_FILES, last_date
+from ed.version import iter_series, last_date
 
 # Fewest non-null values a series may have.
 MIN_VALUES = {"daily": 500, "weekly": 100, "monthly": 36, "quarterly": 12, "annual": 8, "auction": 20}
 
 # Most days the last value may be older than the build date, by source.
 MAX_AGE_DAYS = {"boc": 10, "fin": 60, "slos": 250, "bcpi": 200, "permits": 120, "cmhc": 500,
-                "auction": 120}
+                "auction": 120, "crspi": 300}
 
 # Tighter limits for single series. Treasury bills are auctioned every two
 # weeks; 2-, 5- and 10-year bonds every few weeks to months.
-MAX_AGE_DAYS_BY_SERIES = {"rates.auc_tbill_3m": 30, "rates.auc_2y": 60, "rates.auc_5y": 90,
-                          "rates.auc_10y": 120}
+MAX_AGE_DAYS_BY_SERIES = {"rates/auc_tbill_3m": 30, "rates/auc_2y": 60, "rates/auc_5y": 90,
+                          "rates/auc_10y": 120}
 
 # Sources whose release can fall a few days before the stored date (the Bank
 # released some quarterly surveys just before the quarter ended).
 EARLY_RELEASE_OK = {"slos"}
 
 
-def series_problems(stem: str, key: str, s: dict, generated: date) -> list[str]:
-    where = f"{stem}.{key}"
+def series_problems(where: str, s: dict, generated: date) -> list[str]:
     dates, values, avail = s.get("dates"), s.get("values"), s.get("available")
     if not dates or values is None or avail is None:
         return [f"{where}: missing dates, values or available"]
@@ -56,15 +55,23 @@ def series_problems(stem: str, key: str, s: dict, generated: date) -> list[str]:
     return out
 
 
-def problems(payloads: dict[str, dict], generated: date) -> list[str]:
+def expected_ids() -> set[str]:
+    """Every local series a refresh must publish (statcan.local_specs)."""
+    from ed.rates.statcan import local_specs
+    return set(local_specs())
+
+
+def problems(payloads: dict, generated: date, expected: set[str] | None = None) -> list[str]:
     out = []
-    for stem in SERIES_FILES:
-        series = payloads.get(stem)
-        if not series:
-            out.append(f"{stem}: no series")
-            continue
-        for key, s in series.items():
-            out += series_problems(stem, key, s, generated)
+    if not payloads.get("rates"):
+        out.append("rates: no series")
+    if not payloads.get("slos"):
+        out.append("slos: no series")
+    found = dict(iter_series(payloads))
+    want = expected_ids() if expected is None else expected
+    out += [f"{qid}: missing" for qid in sorted(want - set(found))]
+    for qid, s in found.items():
+        out += series_problems(qid, s, generated)
     changes = (payloads.get("target") or {}).get("changes") or []
     if not changes:
         out.append("target: no policy rate changes")
@@ -73,21 +80,20 @@ def problems(payloads: dict[str, dict], generated: date) -> list[str]:
     return out
 
 
-def withheld_problems(payloads: dict[str, dict], withheld: set[str]) -> list[str]:
+def withheld_problems(payloads: dict, withheld: set[str]) -> list[str]:
     """Series from a withheld source (decisions 0009, 0010) that reached a payload."""
-    return [f"{stem}.{key}: source {s.get('source')} is withheld "
+    return [f"{qid}: source {s.get('source')} is withheld "
             f"(config.{SWITCHES[s.get('source')]} is False)"
-            for stem in SERIES_FILES for key, s in (payloads.get(stem) or {}).items()
-            if s.get("source") in withheld]
+            for qid, s in iter_series(payloads) if s.get("source") in withheld]
 
 
-def missing_problems(payloads: dict[str, dict], required: dict[str, set[str]]) -> list[str]:
+def missing_problems(payloads: dict, required: set[str]) -> list[str]:
     """Series an enabled switchable source defines but the payload lacks."""
-    return [f"{stem}.{key}: missing" for stem, keys in required.items()
-            for key in sorted(keys - set(payloads.get(stem) or {}))]
+    have = {qid for qid, _ in iter_series(payloads)}
+    return [f"{qid}: missing" for qid in sorted(required - have)]
 
 
-def check(payloads: dict[str, dict], generated: date) -> None:
-    found = problems(payloads, generated)
+def check(payloads: dict, generated: date, expected: set[str] | None = None) -> None:
+    found = problems(payloads, generated, expected)
     if found:
         raise SystemExit("Refresh stopped; nothing was written.\n" + "\n".join(f"- {p}" for p in found))

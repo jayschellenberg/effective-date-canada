@@ -23,6 +23,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      # Only YYYY-MM version folders may be published: no staging folders or
+      # backups from an interrupted refresh.
+      - name: Check data versions
+        run: |
+          for d in site/data/v/* site/data/v/.[!.]*; do
+            [ -e "$d" ] || continue
+            [[ "$(basename "$d")" =~ ^[0-9]{4}-(0[1-9]|1[0-2])$ ]] || { echo "Unexpected entry in site/data/v: $d"; exit 1; }
+          done
       # The browser tests in site/tests are not part of the published site.
       - name: Stage site without tests
         run: rsync -a --exclude '/tests/' site/ "$RUNNER_TEMP/site/"

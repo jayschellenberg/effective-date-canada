@@ -41,8 +41,17 @@ def withheld_sources() -> set[str]:
     """Source keys whose switch is off."""
     return {src for src, name in SWITCHES.items() if not globals()[name]}
 
+# Before launch the latest data version may be rebuilt in place
+# (`python -m ed refresh --replace`); nobody relies on it yet. Set True at
+# lock-in: from then on a published version is never rewritten (decision 0006).
+VERSIONS_FROZEN = False
+
+# Where a replaced version is kept until the swap succeeds. Outside site/, so
+# a backup is never published.
+BACKUP_DIR = CACHE_DIR / "version-backups"
+
 # Daily, weekly, monthly and quarterly series are requested from here so the
-# published files stay small. The first selectable month is December 2016.
+# published files stay small. The first selectable date is January 1, 2017.
 SERIES_START = "2016-01-01"
 # Annual CMHC series start earlier so a 2016 effective date has a prior year.
 ANNUAL_START = "2010-01-01"
