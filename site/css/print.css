@@ -1,0 +1,164 @@
+/* Effective Date: print and Save as PDF.
+   Letter paper, 0.6 in margins, always light. Nav and controls are hidden.
+   Source lines, the citation and the byline stay. */
+
+@page {
+  size: letter;
+  margin: 0.6in;
+}
+
+:root {
+  --paper: #ffffff;
+  --ink: #1b1a17;
+  --ink-muted: #5e5a52;
+  --ink-faint: #8a8478;
+  --rule: #d9d1c2;
+  --accent: #9c2f1f;
+  --compare: #2f5d7c;
+  color-scheme: light;
+}
+
+html,
+body {
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 10.5pt;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.page {
+  max-width: none;
+  padding: 0;
+}
+
+.skip-link,
+.site-nav,
+.controls,
+.no-print,
+button,
+select,
+input {
+  display: none !important;
+}
+
+.masthead {
+  padding-top: 0;
+}
+
+.print-only {
+  display: inline !important;
+  color: var(--accent);
+}
+
+.is-loading .exhibit {
+  visibility: visible;
+}
+
+.figures {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.masthead-inner {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.wordmark {
+  font-size: 24pt;
+}
+
+.masthead .dek {
+  font-size: 11pt;
+  max-width: none;
+}
+
+main {
+  padding: 14pt 0 0;
+}
+
+.exhibit,
+.data-table tr,
+.source-line,
+.region {
+  break-inside: avoid;
+}
+
+/* A source line never starts a page: it stays with the chart or table above. */
+.source-line {
+  break-before: avoid;
+}
+
+/* The printed page is narrower than 48rem, so base.css would stack the four
+   regions in one column and push the source line to the next page. */
+.regions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.exhibit-title,
+h2,
+h3 {
+  break-after: avoid;
+}
+
+.exhibit {
+  margin-bottom: 18pt;
+}
+
+a {
+  text-decoration: none;
+}
+
+/* Spell out the byline link so the printed page says where it came from. */
+.byline a::after {
+  content: " (justingohn.com)";
+  font-weight: 400;
+}
+
+/* Strip plot dots are faint on screen. On paper, and in black ink, they need
+   more weight to show the spread. */
+.chart.strip path.dots {
+  fill: var(--ink-muted);
+  fill-opacity: 0.5;
+}
+
+/* An exhibit that is only a screen prompt, such as expenses per unit with no
+   property type picked, has nothing to show on paper. */
+.exhibit[data-empty] {
+  display: none;
+}
+
+/* The compare panel prints only its result, and only when there is one. */
+.compare:not(.has-subject),
+.compare .compare-layout,
+.compare .compare-message {
+  display: none !important;
+}
+
+/* A compact footer, kept whole, so it fits under the citation. */
+.site-footer {
+  padding: 6pt 0 0;
+  font-size: 8.5pt;
+  line-height: 1.35;
+  break-inside: avoid;
+}
+
+.site-footer p {
+  margin-bottom: 2pt;
+}
+
+/* A compact citation, so the byline footer fits on the same page. */
+main > .cite-box {
+  margin-bottom: 10pt;
+  padding-top: 8pt;
+}
+
+.cite-box .exhibit-title {
+  font-size: 12pt;
+  margin-bottom: 4pt;
+}
+
+.cite-text {
+  font-size: 9.5pt;
+  line-height: 1.4;
+  margin: 0;
+}

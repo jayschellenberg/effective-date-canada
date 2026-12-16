@@ -1,0 +1,64 @@
+# Data sources
+
+Every series on the site, with its publisher, code, frequency, dating and reuse terms. Source keys are the `source` value in the published series files and the keys of `sources` in `manifest.json`. The pipeline requests every series from 2016-01-01 (CMHC annual series from 2010-01-01).
+
+## Bank of Canada, Valet (source keys `boc`, `slos`)
+
+Endpoint: `https://www.bankofcanada.ca/valet/observations/<series,...>/json?start_date=<date>`. One request per group per day; a day-old copy is reused.
+
+| Key | Valet series | Description | Frequency |
+|---|---|---|---|
+| `policy` | `V39079` | Target for the overnight rate | Business daily |
+| `corra` | `AVG.INTWO` | Canadian Overnight Repo Rate Average | Business daily |
+| `prime` | `V80691311` | Chartered bank prime rate | Weekly (Wednesday) |
+| `mortgage_5y` | `V80691335` | Chartered bank 5-year conventional mortgage rate (posted) | Weekly (Wednesday) |
+| `bus_overall` | `SLOS_BUS_LEND` | Senior Loan Officer Survey, overall business lending conditions | Quarterly |
+| `bus_price` | `SLOS_BUS_LEND_PC` | Business lending, price conditions | Quarterly |
+| `bus_nonprice` | `SLOS_BUS_LEND_NP` | Business lending, non-price conditions | Quarterly |
+
+`target.json` holds the change events of `V39079`.
+
+Valet dates a survey quarter to its first day (`2026-07-01` is the third quarter of 2026); the site stores it on the quarter end. The Bank stopped publishing the survey report in 2020 but still posts the data each quarter, and has announced at least one release date (November 20, 2026, for the third quarter of 2026). Known release dates are kept in `SLOS_RELEASES` in `pipeline/ed/rates/boc.py`; add each new one at refresh time. See the methodology for the availability rules.
+
+Every series file also carries an `available` array: the date each value is deemed published.
+
+Not used: the daily benchmark bond yields (`BD.CDN.*.DQ.YLD`). Valet marks them as CanDeal data whose redistribution "is not authorized by the Bank". See decision 0009.
+
+### Government of Canada auction results (source key `auction`), withheld
+
+Endpoint: `https://www.bankofcanada.ca/valet/observations/group/<group>/json?start_date=<date>`, for the groups `AUC_TBILL_RESULTS` and `AUC_BOND_RESULTS`. Each row is one auction, keyed `bond_id`, with the auction date as a field (`AUC_BOND_AUCTION_DATE`); rows have no `d` key.
+
+| Key | Group | Rows kept | Value |
+|---|---|---|---|
+| `auc_tbill_3m` | `AUC_TBILL_RESULTS` | `AUC_TBILL_TERM_DAYS` 95 to 100 (the Bank's 3-month bills run 97 to 99 days) | `AUC_TBILL_AVG_YIELD` |
+| `auc_2y`, `auc_5y`, `auc_10y` | `AUC_BOND_RESULTS` | `AUC_BOND_TERM_YEARS` 2, 5 or 10, not flagged `AUC_BOND_OFF_THE_RUN` | `AUC_BOND_AVG_YIELD` |
+
+Stored on the auction date, frequency `auction`. Rows with no term are overview rows and are skipped. A row with a term and no yield is an upcoming auction, allowed only on or after the build date. A past auction with no yield, a malformed date, term or yield, a yield outside -1% to 25%, or two auctions of one series on one day stop the refresh. Not fetched or published while `AUCTION_YIELDS` in `pipeline/ed/config.py` is False (decision 0010).
+
+Reuse terms (https://www.bankofcanada.ca/terms/): content may be used, copied and distributed if the Bank is attributed as the source and changes are noted, with no suggestion of endorsement. Paid products must say the content is free on the Bank's site. Third-party content is not licensed. Request limits may not be circumvented.
+
+## Statistics Canada, Web Data Service (source keys `fin`, `bcpi`, `cmhc`, `permits`)
+
+Endpoints: `getSeriesInfoFromCubePidCoord` (POST) to resolve each table and coordinate to a vector, then `getDataFromVectorByReferencePeriodRange` (GET). Base: `https://www150.statcan.gc.ca/t1/wds/rest/`.
+
+| File | Table | Coordinates (member ids) | Dating |
+|---|---|---|---|
+| `rates` (`fin`), withheld | 10-10-0122-01 | Canada; 3-month T-bill (56), GoC benchmark 2y (17), 3y (18), 5y (19), 7y (20), 10y (21), long (22) | Last Wednesday of the month |
+| `bcpi` | 18-10-0289-01 | Winnipeg (16) and 15-CMA composite (1); non-residential (7), high-rise apartment (3), low-rise apartment (4), office (9), shopping centre (11), warehouse (10), factory (13), school (16); division composite (1) | Quarter end |
+| `rental` (`cmhc`) | 34-10-0127-01 | Winnipeg (28) vacancy rate | October 31 of the survey year |
+| `rental` (`cmhc`) | 34-10-0133-01 | Winnipeg (134) and Brandon (130); apartment structures of six units and over (4); two-bedroom (3) | October 31 of the survey year |
+| `permits` | 34-10-0292-01 | Winnipeg (48); total (1), residential (4), non-residential (33), commercial (49), industrial (36), institutional and governmental (73); all types of work (1); value (1); unadjusted, current dollars (1) | Month end; values scaled from thousands to dollars |
+
+Each series file records its vector id (`vector`) so a value can be checked in the table viewer.
+
+Reuse terms (https://www.statcan.gc.ca/en/reference/licence): the Statistics Canada Open Licence allows use, reproduction, distribution and sale, including commercial use. Derived products must say "Adapted from Statistics Canada, <product>, <reference date>. This does not constitute an endorsement by Statistics Canada of this product." The licence covers information Statistics Canada owns or licenses. Tables 34-10-0127-01 and 34-10-0133-01 carry CMHC data: the site uses Statistics Canada's prescribed form and names CMHC's Rental Market Survey as the data source. Table 10-10-0122-01 carries Bank of Canada data that Statistics Canada says is excluded from the Open Licence; it is not fetched or published while `FIN_TABLE` in `pipeline/ed/config.py` is False (see decision 0009).
+
+## Citation forms
+
+On the page, `<Reference date>` is the reference date of the latest figure shown from that source (for example "Latest quarter used: Q3 2026"), followed by "Retrieved <Month D, YYYY>", the date the data version was built.
+
+- `Source: Bank of Canada, Valet interest rate series (<series>). <Reference date>.`
+- `Source: Bank of Canada, Senior Loan Officer Survey (<series>). <Reference date>.`
+- `Source: Bank of Canada, Government of Canada securities auction results (<series>). <Reference date>.`
+- `Adapted from Statistics Canada, <table title> (table <id>). <Reference date>. This does not constitute an endorsement by Statistics Canada of this product.`
+- `Adapted from Statistics Canada, <vacancy table title> (table 34-10-0127-01), and <rent table title> (table 34-10-0133-01) (Rental Market Survey). <Reference date>. This does not constitute an endorsement by Statistics Canada of this product.`

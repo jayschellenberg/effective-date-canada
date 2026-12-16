@@ -1,0 +1,9 @@
+__pycache__/
+.venv/
+.pytest_cache/
+.DS_Store
+site/data/v/.*.tmp/
+.superpowers/
+.claude/
+.context/
+*.egg-info/

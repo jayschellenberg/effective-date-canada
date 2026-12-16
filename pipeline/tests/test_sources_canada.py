@@ -1,0 +1,115 @@
+import json
+from datetime import date
+
+import pytest
+
+from ed.rates import boc, statcan
+from ed.sources import SOURCES
+
+
+def test_boc_parse_reads_values_and_blanks():
+    raw = json.dumps({"observations": [
+        {"d": "2026-12-09", "V39079": {"v": "2.75"}, "AVG.INTWO": {"v": ""}},
+        {"d": "2026-12-10", "V39079": {"v": "2.75"}, "AVG.INTWO": {"v": "2.751"}},
+    ]}).encode()
+    out = boc.parse(raw, {"policy": "V39079", "corra": "AVG.INTWO"})
+    assert out["policy"] == {"2026-12-09": 2.75, "2026-12-10": 2.75}
+    assert out["corra"] == {"2026-12-09": None, "2026-12-10": 2.751}
+
+
+def test_target_changes_keep_only_moves():
+    policy = {"dates": ["2025-10-29", "2025-10-30", "2025-10-31", "2026-10-29"],
+              "values": [2.5, 2.25, 2.25, 2.5]}
+    assert boc.target_changes(policy)["changes"] == [
+        {"date": "2025-10-29", "rate": 2.5, "available": "2025-10-29"},
+        {"date": "2025-10-30", "rate": 2.25, "available": "2025-10-30"},
+        {"date": "2026-10-29", "rate": 2.5, "available": "2026-10-29"}]
+
+
+def test_slos_stored_on_quarter_end_and_available_on_release():
+    assert boc.quarter_end("2026-07-01") == "2026-09-30"
+    assert boc.slos_available("2026-09-30") == "2026-11-20"
+    assert boc.slos_available("2025-12-31") == "2026-02-28"
+    assert boc.slos_available("2024-03-31") == "2024-05-31"
+    assert boc.slos_available("2019-09-30") == "2019-10-22"
+    assert boc.slos_fallback("2026-12-31") == "2027-02-28"
+
+
+def test_statcan_dating_rules():
+    assert statcan.store_date(statcan.FIN, "2026-11-01") == "2026-11-25"  # last Wednesday
+    assert statcan.store_date(statcan.FIN, "2024-07-01") == "2024-07-31"  # a Wednesday itself
+    assert statcan.store_date(statcan.BCPI, "2026-07-01") == "2026-09-30"
+    assert statcan.store_date(statcan.RENT, "2025-01-01") == "2025-10-31"
+    assert statcan.store_date(statcan.PERMITS, "2026-02-01") == "2026-02-28"
+
+
+def test_statcan_points_scale_and_no_value():
+    pts = [{"refPer": "2026-09-01", "value": 136243.0, "releaseTime": "2026-12-11T08:30"},
+           {"refPer": "2026-10-01", "value": None, "releaseTime": "2026-12-11T08:30"}]
+    out = statcan.parse_points(statcan.PERMITS, pts, 3)
+    assert out == {"2026-09-30": (136_243_000.0, "2026-12-11"), "2026-10-31": (None, "2026-12-11")}
+    fin = statcan.parse_points(statcan.FIN, [{"refPer": "2019-11-01", "value": -99999}], 0)
+    assert fin == {"2019-11-27": (None, "2020-01-11")}
+
+
+def test_statcan_unknown_scalar_fails():
+    with pytest.raises(ValueError):
+        statcan.parse_points(statcan.PERMITS, [{"refPer": "2026-09-01", "value": 1.0}], 2)
+    with pytest.raises(ValueError):
+        statcan.parse_points(statcan.PERMITS, [{"refPer": "2026-09-01", "value": 1.0, "scalarFactorCode": 6}], 3)
+
+
+def test_availability_never_after_release_time_or_estimate():
+    # A revision long after first release: the late estimate wins.
+    assert statcan.available(statcan.PERMITS, "2018-01-31", "2025-06-25T08:30") == "2018-04-16"
+    # A first release sooner than the estimate: the release date wins.
+    assert statcan.available(statcan.PERMITS, "2026-10-31", "2026-12-11T08:30") == "2026-12-11"
+    assert statcan.available(statcan.FIN, "2026-11-25", "2026-11-27T08:30") == "2026-11-27"
+    # CMHC tables are not revised: the release date is used as is, however late.
+    assert statcan.available(statcan.VACANCY, "2023-10-31", "2024-06-06T08:30") == "2024-06-06"
+    with pytest.raises(ValueError):
+        statcan.available(statcan.RENT, "2023-10-31", None)
+
+
+def test_newest_point_later_than_estimate_fails():
+    ok = [{"refPer": "2026-10-01", "value": 1.0, "releaseTime": "2026-12-11T08:30"}]
+    statcan.check_newest_lag(statcan.PERMITS, "wpg_total", ok)
+    late = [{"refPer": "2026-08-01", "value": 1.0, "releaseTime": "2026-12-11T08:30"}]
+    with pytest.raises(ValueError, match="raise LAG_DAYS"):
+        statcan.check_newest_lag(statcan.PERMITS, "wpg_total", late)
+
+
+def test_coordinates_pad_to_ten():
+    assert statcan.pad("48.33.1.1.1") == "48.33.1.1.1.0.0.0.0.0"
+
+
+def test_vector_ids_match_on_coordinate_not_order(monkeypatch):
+    pid = statcan.PERMITS
+    specs = {"a": (pid, "1.2", "", "", ""), "b": (pid, "1.3", "", "", "")}
+    answer = [
+        {"status": "SUCCESS", "object": {"productId": str(pid), "coordinate": statcan.pad("1.3"),
+                                         "vectorId": 30, "scalarFactorCode": 3, "memberUomCode": 81}},
+        {"status": "SUCCESS", "object": {"productId": str(pid), "coordinate": statcan.pad("1.2"),
+                                         "vectorId": 20, "scalarFactorCode": 3, "memberUomCode": 81}},
+    ]
+    monkeypatch.setattr(statcan, "_post", lambda *a, **k: answer)
+    assert statcan.vector_ids(specs) == {"a": (20, 3), "b": (30, 3)}
+
+
+def test_vector_ids_reject_unexpected_units(monkeypatch):
+    pid = statcan.PERMITS
+    specs = {"a": (pid, "1.2", "", "", "")}
+    answer = [{"status": "SUCCESS", "object": {"productId": str(pid), "coordinate": statcan.pad("1.2"),
+                                               "vectorId": 20, "scalarFactorCode": 0, "memberUomCode": 81}}]
+    monkeypatch.setattr(statcan, "_post", lambda *a, **k: answer)
+    with pytest.raises(ValueError, match="scalar factor"):
+        statcan.vector_ids(specs)
+
+
+def test_citations_name_publisher_and_date():
+    for key, src in SOURCES.items():
+        assert src["citation"].startswith(("Source: ", "Adapted from Statistics Canada")), key
+        assert "<Reference date>." in src["citation"], key
+        if src["publisher"].startswith("Adapted from"):
+            assert src["citation"].endswith("This does not constitute an endorsement by Statistics Canada of this product."), key
+    assert "34-10-0127-01" in SOURCES["cmhc"]["series"] and "34-10-0133-01" in SOURCES["cmhc"]["series"]
