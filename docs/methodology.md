@@ -35,7 +35,7 @@ A figure is shown for an effective date only once it counts as published by that
 
 | Source | Availability date |
 |---|---|
-| Target for the overnight rate | The day of the change, which is not before the Bank's announcement |
+| Target for the overnight rate | The day of the change, which is not before the Bank's announcement. Valet records each new target from the day after the announcement: the increase announced on December 9, 2026 appears on December 10, so the chart's tick for it is on December 10. This only matters for a month whose last day is an announcement day |
 | CORRA | The day after the observation |
 | Prime rate, 5-year conventional mortgage rate | Seven days after the weekly observation |
 | Government of Canada yields, Treasury bill (withheld pending permission; see decision 0009) | The earlier of Statistics Canada's latest release date for the value and 45 days after the last Wednesday |
