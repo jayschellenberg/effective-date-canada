@@ -55,8 +55,8 @@ Then:
 - Set `SITE_URL` and `BYLINE` in `site/js/cite.js`.
 - Decision 0009: the Treasury bill and Government of Canada yields stay withheld unless the Bank of Canada grants permission. To restore them, follow the steps in the decision.
 - Decision 0010: the auction yields stay off (`AUCTION_YIELDS = False`) until the Bank of Canada confirms they fall under its terms of use, or you decide to rely on the terms. Turning them on takes effect at the next refresh.
-- Start the public repository from a fresh history. Commits before December 15, 2026 hold data files with the withheld yields; making this history public would republish them. Old branches and tags must not be carried over either.
-- Confirm that the CMHC Rental Market Survey data in Statistics Canada tables 34-10-0127-01 and 34-10-0133-01 is covered by the Open Licence, or get CMHC's permission.
+- History: done. On December 15, 2026 the development history moved to the private repository `effective-date-canada-archive`, which holds the withheld yields and must never be made public. This repository starts from a single new commit. Never push the archive's branches here.
+- To launch: make this repository public, set Settings, Pages, Source to GitHub Actions, and enable the "Publish site" workflow (it is disabled until then).
 
 ## Licence
 

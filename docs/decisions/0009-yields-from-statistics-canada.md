@@ -40,3 +40,5 @@ The site ships without table 10-10-0122-01. This replaces the 2026-12-13 decisio
 ### Before the repository goes public
 
 Commits before 2026-12-15 hold version 2026-12 with the yields in `rates.json`. Publish from a fresh history (a new root commit or a new repository), with no old branches or tags.
+
+Done on 2026-12-15: the old repository was renamed `effective-date-canada-archive` (private), and `effective-date-canada` was recreated from a single new commit with no withheld data.
