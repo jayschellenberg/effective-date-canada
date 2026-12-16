@@ -6,6 +6,9 @@ Layout 2 (decision 0012):
     rates.json target.json slos.json  national rates, policy changes, lending survey
     national.json                     {"bcpi": {...}, "crspi": {...}} comparisons
     city/<slug>.json                  {"bcpi", "rental", "permits", "crspi"} for one city
+    benchmarks/index.json             expense benchmarks: industries, years, release dates
+    benchmarks/<industry>.json        one industry's rows by year, province and status
+                                      (decision 0015; optional, so older versions lack it)
 
 Every series has a qualified id: "rates/<key>", "slos/<key>",
 "national/<group>/<key>" or "city/<slug>/<group>/<key>". iter_series() walks a
@@ -96,6 +99,16 @@ def _files(payloads: dict) -> dict[str, dict]:
         if not _SLUG.match(slug):
             raise ValueError(f"bad city slug {slug!r}")
         files[f"city/{slug}.json"] = groups
+    bench = payloads.get("benchmarks")
+    if bench:
+        files["benchmarks/index.json"] = bench["index"]
+        listed = {i["slug"] for i in bench["index"]["industries"]}
+        if listed != set(bench["industries"]):
+            raise ValueError("benchmark index and industry files do not match")
+        for slug, rows in bench["industries"].items():
+            if not _SLUG.match(slug):
+                raise ValueError(f"bad industry slug {slug!r}")
+            files[f"benchmarks/{slug}.json"] = rows
     for rel, content in files.items():
         found = _banned(content)
         if found:
@@ -126,6 +139,8 @@ def stage(version: str, payloads: dict, site_dir: Path) -> Path:
     if tmp.exists():
         shutil.rmtree(tmp)
     (tmp / "city").mkdir(parents=True)
+    if any(rel.startswith("benchmarks/") for rel in files):
+        (tmp / "benchmarks").mkdir()
     for rel, content in files.items():
         text = json.dumps(content, separators=(",", ":"), ensure_ascii=False)
         (tmp / rel).write_text(text + "\n", encoding="utf-8")
@@ -265,6 +280,50 @@ def load_series(folder: Path) -> dict[str, dict]:
     return out
 
 
+def load_benchmarks(folder: Path) -> dict[str, object]:
+    """Every stored benchmark figure in a version folder by key
+    (benchmarks.flatten); empty for a version without benchmarks."""
+    from ed import benchmarks
+    root = Path(folder) / "benchmarks"
+    if not (root / "index.json").exists():
+        return {}
+    index = _load(root, "index.json")
+    industries = {i["slug"]: _load(root, f"{i['slug']}.json") for i in index["industries"]}
+    out = benchmarks.flatten({"index": index, "industries": industries})
+    for year, meta in (index.get("years") or {}).items():
+        out[f"release/{year}"] = meta.get("available")
+    return out
+
+
+def benchmark_preservation_problems(old: Path, new: Path) -> list[str]:
+    """A rebuild may add benchmark years, provinces or industries, but may not
+    change or drop a figure, a NAICS code or a release date the old version had."""
+    was, now = load_benchmarks(old), load_benchmarks(new)
+    out = []
+    for key, value in was.items():
+        if key not in now:
+            out.append(f"benchmarks {key}: removed")
+        elif now[key] != value:
+            out.append(f"benchmarks {key}: {value} -> {now[key]}")
+    return out
+
+
+def benchmark_diff(old: Path | None, new: Path) -> list[str]:
+    was = load_benchmarks(old) if old is not None else {}
+    now = load_benchmarks(new)
+    if not was and not now:
+        return []
+    added = sorted(set(now) - set(was))
+    removed = sorted(set(was) - set(now))
+    changed = sorted(k for k in set(was) & set(now) if was[k] != now[k])
+    if not (added or removed or changed):
+        return ["Benchmarks: no changes."]
+    lines = [f"Benchmarks: {len(added)} figures added, {len(changed)} changed, {len(removed)} removed."]
+    lines += [f"benchmarks {k}: {was[k]} -> {now[k]}" for k in changed[:10]]
+    lines += [f"benchmarks {k}: removed" for k in removed[:10]]
+    return lines
+
+
 def last_date(series: dict) -> str | None:
     """Last date that carries a value; trailing no-value days do not count."""
     pairs = zip(reversed(series.get("dates") or []), reversed(series.get("values") or []))
@@ -338,6 +397,7 @@ def diff(old: Path | None, new: Path) -> str:
     lines = [f"Version {Path(new).name.strip('.').removesuffix('.tmp')}"]
     if old is None:
         lines.append(f"First version: {len(new_series)} series.")
+        lines += benchmark_diff(None, new)
         return "\n".join(lines)
     old_series = load_series(old)
     lines.append(f"Compared with {Path(old).name}.")
@@ -353,4 +413,5 @@ def diff(old: Path | None, new: Path) -> str:
             lines.append(f"{qid}: " + "; ".join(notes))
     if len(lines) == 2 and not added and not removed:
         lines.append("No changes.")
+    lines += benchmark_diff(old, new)
     return "\n".join(lines)

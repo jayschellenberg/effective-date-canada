@@ -15,6 +15,12 @@ from ed.rates.statcan import BCPI, CRSPI, FIN, PERMITS, PERMITS_2011, PERMITS_OL
 BOC = "Bank of Canada"
 STATCAN = "Statistics Canada"
 CMHC = "Canada Mortgage and Housing Corporation"
+ISED = "Innovation, Science and Economic Development Canada"
+OGL_NOTE = "Contains information licensed under the Open Government Licence - Canada."
+OGL_URL = "https://open.canada.ca/en/open-government-licence-canada"
+ISED_NOTICE = (f"{ISED} Financial Performance Data is used under the Open Government Licence - Canada "
+               f"({OGL_URL}). Changes made: selected industries, provinces and items are shown, as "
+               "published, without recalculation. ISED does not endorse this site.")
 STATCAN_NOTE = "This does not constitute an endorsement by Statistics Canada of this product."
 CMHC_NOTE = "This does not constitute an endorsement by Canada Mortgage and Housing Corporation of this product."
 CMHC_LICENCE_URL = "https://www.cmhc-schl.gc.ca/about-us/terms-conditions/hmip-terms-conditions"
@@ -92,6 +98,13 @@ SOURCES = {
         "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810025501",
         "citation": f"Adapted from {STATCAN}, {TABLES[CRSPI]}. <Reference date>. {STATCAN_NOTE}",
     },
+    "ised": {
+        "publisher": f"Adapted from {ISED}",
+        "series": "Financial Performance Data, businesses with $30,000 to $5 million of revenue",
+        "url": "https://ised-isde.canada.ca/site/financial-performance-data/en",
+        # <year> is the financial data year shown.
+        "citation": f"Adapted from {ISED}, Financial Performance Data (<year>). {OGL_NOTE}",
+    },
 }
 
 # Where a reader can get the data themselves: the publisher's own table or a
@@ -123,6 +136,10 @@ LINKS = {
     ],
     "crspi": [
         {"label": "Statistics Canada table 18-10-0255-01", "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810025501"},
+    ],
+    "ised": [
+        {"label": "ISED Financial Performance Data tool", "url": "https://ised-isde.canada.ca/site/financial-performance-data/en"},
+        {"label": "Open data records, one per data year (CSV files)", "url": "https://open.canada.ca/data/en/dataset?q=%22Financial+Performance+Data%22"},
     ],
 }
 for _key, _links in LINKS.items():
@@ -164,6 +181,8 @@ def notices(used: set[str], rental_surveys: tuple[str, str] | None = None) -> li
     if used & BOC_KEYS:
         changes = BOC_CHANGES + ([AUCTION_CHANGE] if "auction" in used else [])
         out.append(_boc_notice(changes))
+    if "ised" in used:
+        out.append(ISED_NOTICE)
     return out
 
 

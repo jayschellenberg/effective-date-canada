@@ -84,6 +84,7 @@ def _stub_fetchers(monkeypatch):
     monkeypatch.setattr(boc, "target_changes", lambda s: {"changes": []})
     monkeypatch.setattr(statcan, "fetch_stem", lambda stem: calls["stems"].append(stem) or {})
     monkeypatch.setattr(statcan, "fetch_local", lambda: {"national": {}, "cities": {}})
+    monkeypatch.setattr(config, "BENCHMARKS", False)
 
     def fake_auctions():
         calls["auctions"] += 1

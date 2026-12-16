@@ -8,7 +8,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from ed import cities, config, docs, validate, version
+from ed import benchmarks, cities, config, docs, validate, version
 from ed.rates import auctions, boc, statcan
 from ed.sources import SOURCES, notices
 
@@ -40,13 +40,25 @@ def build(log) -> dict:
     else:
         log("Skipping Government of Canada auction yields (withheld, decision 0010)")
     local = statcan.fetch_local()
-    return {
+    out = {
         "rates": rates,
         "target": boc.target_changes(rates["policy"]),
         "slos": slos,
         "national": local["national"],
         "cities": local["cities"],
     }
+    if config.BENCHMARKS:
+        out["benchmarks"] = benchmarks.build(log)
+    return out
+
+
+def _benchmark_manifest(bench: dict, generated: dt.date) -> dict:
+    """The manifest's benchmark entry: the data years offered and when each
+    was first released, so the page can pick the year current on a date."""
+    years = bench["index"]["years"]
+    released = {y: m["available"] for y, m in years.items() if m["available"] <= generated.isoformat()}
+    return {"years": sorted(released), "available": released,
+            "industries": [i["slug"] for i in bench["index"]["industries"]]}
 
 
 def required_series() -> set[str]:
@@ -92,12 +104,18 @@ def refresh(args, log=print, builder=build, checker=validate.check) -> Path:
     if switched:
         raise SystemExit("Refresh stopped; nothing was written.\n" + "\n".join(f"- {p}" for p in switched))
     checker(payloads, generated)
+    bench = payloads.get("benchmarks")
+    if bench:
+        found = benchmarks.problems(bench)
+        if found:
+            raise SystemExit("Refresh stopped; nothing was written.\n" + "\n".join(f"- {p}" for p in found[:40]))
     # Coverage and source notes come from the series actually published, so a
     # withheld source has neither a date nor a citation.
     all_series = dict(version.iter_series(payloads))
     by_source: dict[str, list[dict]] = {}
     for s in all_series.values():
         by_source.setdefault(s["source"], []).append(s)
+    used = set(by_source) | ({benchmarks.SOURCE} if bench else set())
     payloads["manifest"] = {
         "generated": generated.isoformat(),
         "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -106,15 +124,17 @@ def refresh(args, log=print, builder=build, checker=validate.check) -> Path:
         "data_through": {src: _latest_through(series) for src, series in by_source.items()
                          if src in SOURCES},
         "series_through": {qid: _last(s) for qid, s in all_series.items()},
-        "sources": {src: note for src, note in SOURCES.items() if src in by_source},
-        "notices": notices(set(by_source), _survey_span(by_source.get("cmhc", []))),
+        "sources": {src: note for src, note in SOURCES.items() if src in used},
+        "notices": notices(used, _survey_span(by_source.get("cmhc", []))),
     }
+    if bench:
+        payloads["manifest"]["benchmarks"] = _benchmark_manifest(bench, generated)
     staged = version.stage(ver, payloads, site_dir)
     log(f"Staged {ver}: {version.folder_size(staged):,} bytes")
     old = version.versions_dir(site_dir) / (ver if ver in previous else previous[0]) if previous else None
     log(version.diff(old, staged))
     if replace and ver in previous:
-        kept = version.preservation_problems(old, staged)
+        kept = version.preservation_problems(old, staged) + version.benchmark_preservation_problems(old, staged)
         if kept and not getattr(args, "allow_changes", False):
             shutil.rmtree(staged)
             raise SystemExit(f"Refresh stopped: rebuilding {ver} would change {len(kept)} published "

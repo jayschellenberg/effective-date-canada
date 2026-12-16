@@ -60,6 +60,14 @@ Reuse terms (https://www.statcan.gc.ca/en/reference/licence): the Statistics Can
 
 Reuse terms for `rental` (`cmhc`): tables 34-10-0127-01 and 34-10-0133-01 carry the footnote "These data are obtained from Canada Mortgage and Housing Corporation (CMHC) and are provided subject to CMHC Licence Agreement for the Use of Data" (https://www.cmhc-schl.gc.ca/about-us/terms-conditions/hmip-terms-conditions). The agreement allows use, reproduction, distribution and sale, including commercial use, and is revocable. The page credits the data "Adapted from Canada Mortgage and Housing Corporation" with CMHC's no-endorsement line; each CMHC series in the city files carries CMHC's "Source: ... as is" reproduction notice in a `notice` field. Redistribution requires that recipients agree to the agreement, so the notices say so. CMHC's name and marks are not used other than to credit the data. See decision 0011.
 
+## ISED, Financial Performance Data (source key `ised`)
+
+Two CSV files per data year from ISED's open data records, for businesses with $30,000 to $5 million of revenue: `total_revenue_<year>_30k_5m.csv` (business count, size-group bounds, average revenue) and `total_expenses_percentage_<year>_30k_5m.csv` (each item as a percent of revenue, its quality grade, the four size groups and the share reporting). The URLs, the open data record of each year and the evidence for each release date are pinned in `pipeline/ed/benchmarks.py` (`YEARS`). Headers are bilingual and the files are Windows-1252. 9999, 9999.9, 99999.9 and 999999 mean "not available or suppressed".
+
+Rows are kept for the NAICS codes in `INDUSTRIES` (gas stations change from 447110 to 457110 with the 2022 data year), the provinces and territories and Canada (codes 00, 10 to 13, 24, 35, 46 to 48 and 59 to 62; ISED's regional totals 15, 49 and 63 are not used), and incorporation status 1 (unincorporated), 2 (incorporated) and 3 (all). The version holds `benchmarks/index.json` and one `benchmarks/<industry>.json` per industry, by year, province and status.
+
+Reuse terms (https://open.canada.ca/en/open-government-licence-canada): each yearly record carries the Open Government Licence - Canada, which allows copying, modification, publication and commercial use with the attribution "Contains information licensed under the Open Government Licence - Canada." and no suggestion of official status or endorsement. ISED's own website terms restrict commercial reproduction of the site itself; the site uses the open data files, not the web tool.
+
 ## Citation forms
 
 On the page, `<Reference date>` is the reference date of the latest figure shown from that source (for example "Latest quarter used: Q3 2026"), followed by "Retrieved <Month D, YYYY>", the date the data version was built.
@@ -69,4 +77,5 @@ On the page, `<Reference date>` is the reference date of the latest figure shown
 - `Source: Bank of Canada, Government of Canada securities auction results (<series>). <Reference date>.`
 - `Adapted from Statistics Canada, <table title> (table <id>). <Reference date>. This does not constitute an endorsement by Statistics Canada of this product.`
 - `Adapted from Canada Mortgage and Housing Corporation, Rental Market Survey (<series>), Statistics Canada tables 34-10-0127-01 and 34-10-0133-01. <Reference date>. This does not constitute an endorsement by Canada Mortgage and Housing Corporation of this product.`
+- `Adapted from Innovation, Science and Economic Development Canada, Financial Performance Data (<year>), NAICS <code>. Data year <year>, released by <date>. Retrieved <date>. Contains information licensed under the Open Government Licence - Canada.`
 - In `rental.json`: `Source: Canada Mortgage and Housing Corporation (CMHC), Rental Market Survey, October <first> to October <last> surveys, from Statistics Canada tables 34-10-0127-01 and 34-10-0133-01. This information is reproduced and distributed on an "as is" basis with the permission of CMHC. Use of this information is subject to the CMHC Licence Agreement for the Use of Data (<url>); by using it you agree to those terms.`

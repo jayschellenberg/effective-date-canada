@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-16: expense benchmarks
+
+Version 2026-12 was rebuilt in place to add the benchmarks. Every value already published is unchanged (decision 0015).
+
+- New page, Expense benchmarks: ISED Financial Performance Data for hotels, motels, RV parks and campgrounds, gas stations with convenience stores, bowling centres, golf courses, skiing facilities, marinas, movie theatres, nursing care facilities, retirement homes, car washes and self-storage. Canada, every province and territory; all, incorporated or unincorporated businesses; data years 2016 to 2024.
+- Each item as a percent of revenue for the whole industry and four revenue-size groups, with ISED's quality grade and the share reporting. Entering a subject's revenue highlights its group. Suppressed cells show x; nothing is estimated.
+- The effective date picks the newest data year proven public by then (an archived copy of ISED's site), and the page says how old it is. Older years can be chosen.
+- The market conditions page links to the benchmarks for the city's province and date. All pages link to each other.
+- Size: version 2026-12 is 3.4 MB (was 1.7 MB).
+
+Reconciled on December 16, 2026: 1,260 cells from 60 random rows in the 2016, 2019, 2021 and 2024 files (rent, insurance, wages, total expenses and net profit: whole industry, grade, bottom and top group, share reporting), read again from the raw files by column name, all match the site. The 120 other cells checked are the shares reporting in fully suppressed rows, which the site drops by design. Manitoba bowling centres, 2024: 21 businesses, average revenue $744,500, groups $30K/$49K/$248K/$981K/$5M, rent 8.9% (42.9% reporting), total expenses 91.1%, net profit 8.9%.
+
 ## 2026-12-16: history to January 2010
 
 Version 2026-12, not yet relied on, was rebuilt in place. The refresh compared it with the version it replaced: every value already published is unchanged; older dates were added and some availability dates moved later (decision 0014).

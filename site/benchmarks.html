@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Expense benchmarks | Effective Date Canada</title>
+  <meta name="description" content="Small-business expense benchmarks for 13 property-related industries by province, from ISED's Financial Performance Data, as of a chosen effective date.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#15181c" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <!-- ?r= is the build revision: change it with every release of code or styles. -->
+  <link rel="stylesheet" href="css/base.css?r=2026-12-18a">
+  <link rel="stylesheet" href="css/print.css?r=2026-12-18a" media="print">
+  <!-- Every module is loaded at this revision too (site/tests/page.test.mjs checks the list). -->
+  <script type="importmap">
+  {
+    "imports": {
+      "./js/bench.js": "./js/bench.js?r=2026-12-18a",
+      "./js/benchmarks.js": "./js/benchmarks.js?r=2026-12-18a",
+      "./js/charts/common.js": "./js/charts/common.js?r=2026-12-18a",
+      "./js/charts/timeseries.js": "./js/charts/timeseries.js?r=2026-12-18a",
+      "./js/cite.js": "./js/cite.js?r=2026-12-18a",
+      "./js/conditions.js": "./js/conditions.js?r=2026-12-18a",
+      "./js/coverage.js": "./js/coverage.js?r=2026-12-18a",
+      "./js/data.js": "./js/data.js?r=2026-12-18a",
+      "./js/format.js": "./js/format.js?r=2026-12-18a",
+      "./js/rules.js": "./js/rules.js?r=2026-12-18a",
+      "./js/series.js": "./js/series.js?r=2026-12-18a",
+      "./js/state.js": "./js/state.js?r=2026-12-18a"
+    }
+  }
+  </script>
+  <script type="module" src="js/benchmarks.js?r=2026-12-18a"></script>
+</head>
+<body data-page="benchmarks" class="is-loading">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="page">
+    <header class="masthead">
+      <div class="masthead-inner">
+        <p class="wordmark"><a href="index.html">Effective Date <span class="wordmark-place">Canada</span></a></p>
+        <nav class="site-nav" aria-label="Pages">
+          <ul>
+            <li><a href="index.html" id="nav-conditions">Market conditions</a></li>
+            <li><a href="benchmarks.html" aria-current="page">Expense benchmarks</a></li>
+            <li><a href="methodology.html">Methodology</a></li>
+          </ul>
+        </nav>
+        <form class="controls no-print" id="selector" onsubmit="return false" aria-label="Choose the industry, province, businesses and effective date">
+          <label class="control"><span class="control-label">Industry</span>
+            <select id="industry-select"><option>Hotels</option></select></label>
+          <label class="control"><span class="control-label">Province</span>
+            <select id="geo-select"><option>Canada</option></select></label>
+          <label class="control"><span class="control-label">Businesses</span>
+            <select id="status-select"><option>All businesses</option></select></label>
+          <label class="control"><span class="control-label">Effective date</span>
+            <select id="date-select"><option>Latest</option></select></label>
+        </form>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <header class="page-head">
+        <h1 id="page-title">Expense benchmarks</h1>
+        <p class="page-asof" id="page-asof">Small-business income statements for 13 property-related industries by province, from Innovation, Science and Economic Development Canada&rsquo;s Financial Performance Data.</p>
+        <p class="print-only">Industry: <span id="industry-print"></span>. Province: <span id="geo-print"></span>. Businesses: <span id="status-print"></span>. Effective date: <span id="date-print"></span>. Data year: <span id="year-print"></span>. <span id="version-print"></span></p>
+        <div class="page-actions no-print">
+          <label class="control inline-control"><span class="control-label">Data year</span>
+            <select id="year-select"><option>Latest</option></select></label>
+          <button type="button" class="button" id="copy-link">Copy link to this view</button>
+          <button type="button" class="button" id="print">Print or save as PDF</button>
+          <span class="action-status" id="action-status" role="status"></span>
+        </div>
+        <p class="state-note" id="state-note" role="status" hidden></p>
+        <p class="load-status" id="load-status" role="status">Loading the data.</p>
+      </header>
+
+      <section class="exhibit summary-exhibit" aria-labelledby="summary-title">
+        <h2 class="exhibit-title" id="summary-title">Summary</h2>
+        <p class="dek" id="release-line"></p>
+        <div class="summary" id="summary" aria-live="polite"></div>
+        <p class="chart-note" id="missing-note" hidden></p>
+      </section>
+
+      <div class="cards">
+        <section class="exhibit wide bench-figures" aria-labelledby="revenue-title">
+          <p class="kicker">Revenue-size groups</p>
+          <h2 class="exhibit-title" id="revenue-title">Businesses and revenue</h2>
+          <p class="dek">ISED ranks the businesses by revenue and splits them into four groups of equal count. Use the group nearest the subject&rsquo;s revenue.</p>
+          <form class="subject no-print" id="subject-form" onsubmit="return false">
+            <label class="control"><span class="control-label">Subject&rsquo;s annual revenue ($)</span>
+              <input id="subject-revenue" type="text" inputmode="decimal" autocomplete="off" placeholder="For example 750000"></label>
+            <p class="subject-result" id="subject-result" role="status"></p>
+          </form>
+          <div class="table-scroll" role="region" tabindex="0" aria-labelledby="revenue-table-caption">
+            <table class="data-table bench-table" id="revenue-table">
+              <caption class="visually-hidden" id="revenue-table-caption">Number of businesses, revenue range and average revenue by revenue-size group</caption>
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="exhibit wide bench-figures" aria-labelledby="expense-title">
+          <p class="kicker">Percent of revenue</p>
+          <h2 class="exhibit-title" id="expense-title">Expenses and profit</h2>
+          <p class="dek">Each item as a percent of revenue, as ISED publishes it. The grade is ISED&rsquo;s quality indicator for the whole-industry figure; % reporting is the share of businesses that reported the item.</p>
+          <div class="table-scroll" role="region" tabindex="0" aria-labelledby="expense-table-caption">
+            <table class="data-table bench-table" id="expense-table">
+              <caption class="visually-hidden" id="expense-table-caption">Expense items and net profit as a percent of revenue, by revenue-size group</caption>
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="chart-note" id="expense-note"></p>
+        </section>
+
+        <section class="exhibit wide prose" aria-labelledby="about-title">
+          <h2 class="exhibit-title" id="about-title">About these figures</h2>
+          <div id="industry-about"></div>
+          <p>The figures come from tax returns: Statistics Canada builds them from Canada Revenue Agency T1 (unincorporated) and T2 (incorporated) returns for businesses with $30,000 to $5 million of revenue, and ISED publishes them. They describe operating businesses, not properties, and are averages for a group, not any one operator.</p>
+          <p>Every figure is shown as ISED published it, without recalculation. Items may not add exactly because of rounding. Percentages cannot be turned back into dollars for a subject; use them to test an operator&rsquo;s statement against its peers.</p>
+          <p>Rent, in ISED&rsquo;s definition, covers machinery and equipment as well as land and buildings. Property taxes are not a separate item; ISED counts them in other expenses. An owner-operator&rsquo;s statement has no rent, but carries interest and amortization instead.</p>
+          <p>Grades are ISED&rsquo;s measure of how much of a figure Statistics Canada had to impute because a return was incomplete or implausible: A excellent, B very good, C good, D acceptable, E use with caution. An x marks a cell ISED did not publish, for confidentiality or because too few businesses reported. Nothing is estimated in its place.</p>
+          <p id="release-about"></p>
+          <p class="source-line" id="bench-source"></p>
+          <p class="data-links" id="bench-data"></p>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <p>This site reports public data. It is not an appraisal and does not replace an appraiser&rsquo;s own market analysis.</p>
+      <p>Adapted from Innovation, Science and Economic Development Canada, Financial Performance Data. Contains information licensed under the <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence &ndash; Canada</a>. ISED does not endorse this site.</p>
+      <p>Adapted from <a href="https://github.com/justincgohn/effective-date">Effective Date</a> by Justin C Gohn (MIT licence).</p>
+    </footer>
+  </div>
+</body>
+</html>

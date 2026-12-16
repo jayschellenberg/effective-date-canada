@@ -33,6 +33,10 @@ FIN_TABLE = False
 # False the refresh does not fetch them and stops if any reaches a payload.
 AUCTION_YIELDS = False
 
+# ISED Financial Performance Data expense benchmarks (source key "ised",
+# decision 0015). Open Government Licence - Canada.
+BENCHMARKS = True
+
 # Each switchable source and the setting that controls it.
 SWITCHES = {"fin": "FIN_TABLE", "auction": "AUCTION_YIELDS"}
 

@@ -598,6 +598,8 @@ function render() {
   renderCommercial(ctx);
   renderPermits(ctx);
   renderPrintLine();
+  // The benchmarks page opens on this city's province and date.
+  $("nav-benchmarks").href = `benchmarks.html?city=${app.sel.city}&date=${app.sel.date}&v=${app.v}`;
   document.title = `${ctx.cityLabel} market conditions as of ${format.longDate(ctx.cutoff)} | Effective Date Canada`;
 }
 

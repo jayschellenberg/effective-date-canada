@@ -62,7 +62,8 @@ const REFS = { boc: "2026-12-10", fin: "2026-11-25", slos: "2026-09-30", bcpi: "
 
 test("source lines follow the Source or Adapted from form and carry both dates", () => {
   const manifest = JSON.parse(read("data/v/2026-12/manifest.json"));
-  const keys = Object.keys(manifest.sources);
+  // The benchmarks page writes its own line, dated by data year (benchmarks.js).
+  const keys = Object.keys(manifest.sources).filter((k) => k !== "ised");
   const lines = cite.sourceLines(manifest, REFS, keys);
   assert.equal(lines.length, keys.length);
   for (const line of lines) {

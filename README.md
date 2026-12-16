@@ -17,8 +17,9 @@ Appraisers, lenders, assessors and lawyers who need a dated, citable view of a l
 - Rental market: CMHC vacancy and two-bedroom rents for the city (and Brandon rents with Winnipeg).
 - Commercial rents: Statistics Canada's commercial rents services price index for the city, or its province where there is no city index, and for Canada by building type.
 - Building permits: 12-month permit values for the city's CMA, by category.
+- Expense benchmarks: ISED Financial Performance Data for 13 business-value industries (hotels, motels, RV parks, gas stations, bowling, golf, skiing, marinas, movie theatres, nursing and retirement homes, car washes and self-storage), by province, 2016 data on (decision 0015).
 
-There are no cap rates, sale prices, commercial vacancy, loan terms or expense benchmarks yet. See `docs/decisions/0001-no-cap-rate.md`.
+There are no cap rates, sale prices, commercial vacancy or loan terms. See `docs/decisions/0001-no-cap-rate.md`.
 
 ## Layout
 

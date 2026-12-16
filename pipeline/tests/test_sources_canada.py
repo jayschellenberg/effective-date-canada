@@ -110,8 +110,12 @@ def test_vector_ids_reject_unexpected_units(monkeypatch):
 def test_citations_name_publisher_and_date():
     for key, src in SOURCES.items():
         assert src["citation"].startswith(("Source: ", "Adapted from Statistics Canada",
-                                           "Adapted from Canada Mortgage and Housing Corporation")), key
-        assert "<Reference date>." in src["citation"], key
+                                           "Adapted from Canada Mortgage and Housing Corporation",
+                                           "Adapted from Innovation, Science and Economic Development Canada")), key
+        # Benchmarks are dated by financial year, not a reference date.
+        assert ("(<year>)." if key == "ised" else "<Reference date>.") in src["citation"], key
+    assert SOURCES["ised"]["citation"].endswith(sources.OGL_NOTE)
+    assert sources.ISED_NOTICE in sources.notices({"ised"})
     for key in ("bcpi", "permits", "fin"):
         assert SOURCES[key]["citation"].endswith(sources.STATCAN_NOTE), key
     cmhc = SOURCES["cmhc"]

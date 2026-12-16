@@ -148,11 +148,40 @@ The tables measure the same thing for the same areas. Every refresh checks that 
 
 Non-residential is the sum of commercial, industrial and institutional and governmental.
 
+## Expense benchmarks
+
+The benchmarks page shows Innovation, Science and Economic Development Canada's (ISED) Financial Performance Data for 13 industries tied to business-value properties: hotels, motels, RV parks and campgrounds, gas stations with convenience stores, bowling centres, golf courses, skiing facilities, marinas, movie theatres, nursing care facilities, retirement homes with care, car washes and self-storage (decision 0015). Statistics Canada builds the data from Canada Revenue Agency T1 and T2 returns; ISED publishes average income statements for businesses with $30,000 to $5 million of revenue, by industry, province and incorporation status.
+
+Each expense item is a percent of revenue, for the whole industry and for four revenue-size groups. ISED ranks the businesses by revenue and splits them into four groups of equal count (bottom quartile, lower middle, upper middle, top quartile); the revenue range of each group is shown. A subject's revenue can be entered to highlight its group.
+
+Figures are shown as published, without recalculation, and rows may not add exactly because of rounding. A cell ISED suppressed, for confidentiality or because too few businesses reported, shows "x". Nothing is estimated in its place: a suppressed province is not filled from Canada, and a suppressed status is not filled from another. When every figure in a view is suppressed, the page says so and links to the views that were published. In those fully suppressed rows ISED still lists grades and the share reporting each item; the site drops them.
+
+ISED's rent covers machinery and equipment as well as land and buildings. Property taxes are not a separate item; ISED counts them in other expenses. The averages include businesses that reported nothing for an item, so the share reporting matters: in 2024 only 43% of Manitoba bowling centres reported rent.
+
+Grades are ISED's quality indicator for the whole-industry figure: a measure of how much of it Statistics Canada imputed because returns were incomplete or implausible. A is excellent, B very good, C good, D acceptable and E use with caution; E is marked on the page.
+
+The figures describe operating businesses, not properties. They help test an operator's statement against its peers; they are not a market rent, an expense ratio for an income property or a forecast.
+
+### Release dates
+
+A data year is offered from the first day it is proven public: the date of the first archived copy (Internet Archive) of ISED's own tool page that lists the year as available, where the copy before it listed the previous year. The archived copy is linked on the page. The open data catalogue's dates are not used: some predate the files and all were modified in September 2026.
+
+| Data year | Offered from | Data year | Offered from |
+|---|---|---|---|
+| 2016 | May 4, 2018 | 2021 | November 26, 2022 |
+| 2017 | May 11, 2019 | 2022 | November 27, 2023 |
+| 2018 | March 25, 2020 | 2023 | June 17, 2025 |
+| 2019 | March 1, 2021 | 2024 | December 19, 2025 |
+| 2020 | January 30, 2022 | | |
+
+The 2016 date comes from a notice announcing 2016 data for the $5 million to $20 million range; the $30,000 to $5 million files are dated two days earlier. The 2023 date may be late: no copy was archived between August 2024 and June 2025. Either way, a year never shows before it was public. The page shows the newest year released by the effective date, says how long after the year ended that is, and offers older years.
+
 ## Coverage and limits
 
 - The site reports public data. It is not an appraisal and does not replace an appraiser's own market analysis.
 - There is no capitalization rate, sale price or commercial vacancy series. Canada has no public primary source for them; the private surveys that publish them cannot be redistributed. See decision 0001.
-- There are no loan terms, and no operating expense benchmarks yet. Canada has no public loan-level commercial mortgage disclosure like the U.S. SEC's Form ABS-EE filings.
+- There are no loan terms. Canada has no public loan-level commercial mortgage disclosure like the U.S. SEC's Form ABS-EE filings.
+- Expense benchmarks cover 13 business-value industries and businesses with $30,000 to $5 million of revenue; there are none for income properties such as apartments, offices or retail.
 - Rental data covers purpose-built apartments in structures of six units and over. It does not cover condominiums, secondary rentals or houses.
 - Brandon rents come from CMHC's survey of centres of 10,000 people and over. Brandon has no vacancy series in the census metropolitan area table.
 - Ottawa is the Ontario part of the Ottawa–Gatineau census metropolitan area in every table, because the construction and commercial rent tables publish only that part.
@@ -170,8 +199,9 @@ Non-residential is the sum of commercial, industrial and institutional and gover
 | `cmhc` | Canada Mortgage and Housing Corporation, Rental Market Survey, from Statistics Canada tables 34-10-0127-01 and 34-10-0133-01 | Vacancy rate, average rents | CMHC Licence Agreement for the Use of Data (decision 0011) |
 | `permits` | Statistics Canada, table 34-10-0292-01; before 2018, tables 34-10-0066-01 and 34-10-0003-01 | Building permits | Statistics Canada Open Licence |
 | `crspi` | Statistics Canada, table 18-10-0255-01 | Commercial rents services price index | Statistics Canada Open Licence |
+| `ised` | Innovation, Science and Economic Development Canada, Financial Performance Data | Expense benchmarks | Open Government Licence - Canada (decision 0015) |
 
-Figures adapted from Statistics Canada are credited "Adapted from Statistics Canada, <table>, <reference date>. This does not constitute an endorsement by Statistics Canada of this product." The rental figures are CMHC data, which Statistics Canada provides under CMHC's own licence rather than the Open Licence; they are credited "Adapted from Canada Mortgage and Housing Corporation, Rental Market Survey, <reference date>. This does not constitute an endorsement by Canada Mortgage and Housing Corporation of this product.", and the data files carry CMHC's notice for reproductions, which says use of the figures is subject to CMHC's licence. Bank of Canada content is used under the Bank's terms of use; the changes made are that the value on or before each date is selected from the Bank's daily and weekly series, survey quarters are dated to their quarter end, and, for auction results, the latest auction of each term on or before each date is selected. The Bank does not endorse this site.
+Figures adapted from Statistics Canada are credited "Adapted from Statistics Canada, <table>, <reference date>. This does not constitute an endorsement by Statistics Canada of this product." The rental figures are CMHC data, which Statistics Canada provides under CMHC's own licence rather than the Open Licence; they are credited "Adapted from Canada Mortgage and Housing Corporation, Rental Market Survey, <reference date>. This does not constitute an endorsement by Canada Mortgage and Housing Corporation of this product.", and the data files carry CMHC's notice for reproductions, which says use of the figures is subject to CMHC's licence. The expense benchmarks are credited "Adapted from Innovation, Science and Economic Development Canada, Financial Performance Data (<year>). Contains information licensed under the Open Government Licence - Canada." Bank of Canada content is used under the Bank's terms of use; the changes made are that the value on or before each date is selected from the Bank's daily and weekly series, survey quarters are dated to their quarter end, and, for auction results, the latest auction of each term on or before each date is selected. The Bank does not endorse this site.
 
 Each source line under an exhibit names the reference date of the latest figure shown from that source and the date the data was retrieved. A source with no figure on the page is not listed.
 
@@ -192,5 +222,6 @@ When a chart line starts after the chart's first date, a note under the chart sa
 - A refresh does not fetch table 10-10-0122-01 or the auction results while they are withheld, and stops if any of their series reaches a version; a test checks that no committed version carries them. When either is turned on, a refresh stops if any of its series is missing.
 - Auction results are checked as they are read: a past auction with no yield, a malformed or out-of-range value, or two auctions of one series on one day stops the refresh. The last Treasury bill auction may be at most 30 days old, the 2-year 60, the 5-year 90 and the 10-year 120.
 - Before each version is committed, spot-check the policy rate and, for Winnipeg and at least two other cities, the office construction index, permits and commercial rents against the Statistics Canada table viewer, and note it in `CHANGELOG.md`. When history is added, include values from each older table.
+- Expense benchmark files must have the known columns, a year column matching the file and at least 60,000 rows. For every published row, the items must add up within rounding: cost of sales within 0.6 points of wages, purchases and opening less closing inventory; operating expenses within 1.2 points of their items; total within 0.3 of cost of sales plus operating expenses; and total plus profit within 0.3 of 100. Group bounds must rise and stay inside $30,000 to $5 million, and every industry needs a Canada row in every year. A failure stops the refresh. A rebuild may add benchmark years, provinces or industries but stops if it would change or drop a figure, NAICS code or release date.
 - A version folder over 8 MB stops the refresh before it is published.
 - A test builds the summary from the real data for every city and property type at several dates and checks that no figure reads NaN, null or undefined.
