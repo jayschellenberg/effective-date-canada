@@ -1,20 +1,22 @@
-// The "Cite this page" line, source lines and the print button.
+// Source lines, links to the source data, and the copy-link and print buttons.
 
 import * as format from "./format.js";
-import { typeLabel, write } from "./state.js";
+import { write } from "./state.js";
 
-// SITE_URL must end with a slash. Set BYLINE to the author's name.
+// SITE_URL must end with a slash.
 export const SITE_URL = "https://jayschellenberg.github.io/effective-date-canada/";
 export const BYLINE = "Jason Schellenberg";
 
-// "Effective Date Canada, Market conditions for office in Calgary as of
-// December 1, 2026: figures published on or before that date, data version
-// 2026-12. <byline>. <link>". cityLabel is the city's name; rentNote, when
-// the commercial rents line is a province's, says so.
-export function line({ city, cityLabel, date, type, v, rentNote }) {
-  const by = BYLINE ? ` ${BYLINE}.` : "";
-  const note = rentNote ? ` ${rentNote}` : "";
-  return `Effective Date Canada, Market conditions for ${typeLabel(type).toLowerCase()} in ${cityLabel || city} as of ${format.longDate(date)}: figures published on or before that date, data version ${v}.${note}${by} ${SITE_URL}${write({ city, date, type, v })}`;
+// The permanent link to a view: city, date, type and data version.
+export function viewUrl({ city, date, type, v }) {
+  return `${SITE_URL}${write({ city, date, type, v })}`;
+}
+
+// The line printed under the page title, so a printed or saved page names
+// its data version and link.
+export function printLine(sel) {
+  const by = BYLINE ? ` Compiled by ${BYLINE}.` : "";
+  return `Data version ${sel.v}.${by} ${viewUrl(sel)}`;
 }
 
 const quarter = (iso) => `Q${Math.ceil(Number(iso.slice(5, 7)) / 3)} ${iso.slice(0, 4)}`;
@@ -65,22 +67,58 @@ export function fillSourceLine(el, manifest, refs, keys, notes) {
   }));
 }
 
-// Wire the copy and print buttons once.
-export function mount({ textEl, copyButton, printButton, statusEl }) {
-  copyButton.addEventListener("click", async () => {
-    const text = textEl.textContent;
-    try {
-      await navigator.clipboard.writeText(text);
-      statusEl.textContent = "Copied.";
-    } catch {
-      const range = document.createRange();
-      range.selectNodeContents(textEl);
-      const sel = window.getSelection();
-      sel.removeAllRanges();
-      sel.addRange(range);
-      statusEl.textContent = "Selected. Press Control C or Command C to copy.";
+// Links to the publisher's own table or page for each source key, so a
+// reader can fetch the data themselves. Shown whether or not the page has a
+// figure from the source on this date. Only sources in the published
+// manifest are linked, so a withheld source never appears. A source's links
+// come from manifest.sources[k].links, or its single url.
+export function dataLinks(manifest, keys) {
+  const sources = manifest.sources || {};
+  const out = [];
+  const seen = new Set();
+  for (const k of keys) {
+    const s = sources[k];
+    if (!s) continue;
+    const links = Array.isArray(s.links) && s.links.length ? s.links : s.url ? [{ label: s.series, url: s.url }] : [];
+    for (const l of links) {
+      if (!l || !l.url || seen.has(l.url)) continue;
+      seen.add(l.url);
+      out.push({ label: l.label, url: l.url });
     }
-    setTimeout(() => { statusEl.textContent = ""; }, 4000);
+  }
+  return out;
+}
+
+export function fillDataLinks(el, manifest, keys) {
+  const links = dataLinks(manifest, keys);
+  el.replaceChildren();
+  if (!links.length) { el.hidden = true; return; }
+  el.append(document.createTextNode("Source data: "));
+  links.forEach((l, i) => {
+    if (i) el.append(document.createTextNode(" · "));
+    const a = document.createElement("a");
+    a.href = l.url;
+    a.textContent = l.label;
+    a.rel = "external";
+    el.append(a);
+  });
+  el.hidden = false;
+}
+
+// Wire the copy-link and print buttons once. getUrl returns the link to the
+// view on screen. If the clipboard is refused, the link is shown to copy.
+export function mount({ getUrl, copyButton, printButton, statusEl }) {
+  let timer = null;
+  copyButton.addEventListener("click", async () => {
+    const url = getUrl();
+    clearTimeout(timer);
+    try {
+      await navigator.clipboard.writeText(url);
+      statusEl.textContent = "Link copied.";
+      timer = setTimeout(() => { statusEl.textContent = ""; }, 4000);
+    } catch {
+      statusEl.textContent = `Copy this link: ${url}`;
+    }
   });
   printButton.addEventListener("click", () => window.print());
 }

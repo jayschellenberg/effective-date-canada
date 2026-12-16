@@ -51,13 +51,13 @@ Statistics Canada gives a release date for each value, but it is the latest rele
 
 The CMHC tables are not revised, so their release date is used as it stands. Statistics Canada has loaded the October survey from late November to, in 2024, June of the following year. CMHC's own reports usually come out earlier, in December or January, so for an effective date between the two the page shows the previous year's survey even though CMHC had published the newer one. Check CMHC's Rental Market Report when that matters.
 
-Figures are shown at their current revised values, not as first published. Each version keeps the values as they stood when it was built, so a cited version shows the same numbers later.
+Figures are shown at their current revised values, not as first published. Each version keeps the values as they stood when it was built, so a link to a version shows the same numbers later.
 
 ### Versions
 
 Each monthly refresh writes a new folder, `site/data/v/YYYY-MM/`. A link with `v=` shows that version's numbers. A link to an older version shows a note that a newer version exists.
 
-The site is in development and nobody relies on it yet, so for now the latest version may be rebuilt in place (`python -m ed refresh --replace`). The refresh lists every value that changed before it replaces the folder. From lock-in, versions are frozen: a refresh never edits an existing folder, and a cited link always shows the cited numbers (decision 0006).
+The site is in development and nobody relies on it yet, so for now the latest version may be rebuilt in place (`python -m ed refresh --replace`). The refresh lists every value that changed before it replaces the folder. From lock-in, versions are frozen: a refresh never edits an existing folder, and a link with `v=` always shows the same numbers (decision 0006).
 
 ## Written summary
 
@@ -151,6 +151,12 @@ Non-residential is the sum of commercial, industrial and institutional and gover
 Figures adapted from Statistics Canada are credited "Adapted from Statistics Canada, <table>, <reference date>. This does not constitute an endorsement by Statistics Canada of this product." The rental figures are CMHC data, which Statistics Canada provides under CMHC's own licence rather than the Open Licence; they are credited "Adapted from Canada Mortgage and Housing Corporation, Rental Market Survey, <reference date>. This does not constitute an endorsement by Canada Mortgage and Housing Corporation of this product.", and the data files carry CMHC's notice for reproductions, which says use of the figures is subject to CMHC's licence. Bank of Canada content is used under the Bank's terms of use; the changes made are that the value on or before each date is selected from the Bank's daily and weekly series, survey quarters are dated to their quarter end, and, for auction results, the latest auction of each term on or before each date is selected. The Bank does not endorse this site.
 
 Each source line under an exhibit names the reference date of the latest figure shown from that source and the date the data was retrieved. A source with no figure on the page is not listed.
+
+Under each source line, "Source data" links to the publisher's own copy: the Statistics Canada table, or a Bank of Canada Valet download (CSV) of the exact series the site uses. These links show on every date, so a reader can check a figure or take the data themselves.
+
+### Short charts and figures not yet published
+
+When a chart line starts after the chart's first date, a note under the chart says why: the source table starts then (Winnipeg's construction price index starts in the first quarter of 2017), a derived figure needs a year of data first (the first 12-month permit total is for December 2018), or this site holds the series from a later date than the source table does. When a headline figure has no value on the chosen date only because it was first published later, the summary says so and gives the first effective date that shows it. That date comes from when the figure counted as published, not from its reference period: Winnipeg's first construction 12-month change is for the first quarter of 2018 but first shows on July 1, 2018.
 
 ## Checks
 

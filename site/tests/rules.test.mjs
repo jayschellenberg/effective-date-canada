@@ -94,12 +94,10 @@ test("rollingSum needs twelve published months", () => {
   assert.equal(rules.rollingSum({ dates, values }, "2025-12-31").sum, null);
 });
 
-test("cite line carries the city, type, date and version", () => {
-  const line = cite.line({ city: "calgary", cityLabel: "Calgary", date: "2026-11-01", type: "office", v: "2026-12" });
-  assert.match(line, /^Effective Date Canada, Market conditions for office in Calgary as of November 1, 2026: figures published on or before that date, data version 2026-12\./);
-  assert.match(line, /\?city=calgary&date=2026-11-01&type=office&v=2026-12$/);
-  const regina = cite.line({ city: "regina", cityLabel: "Regina", date: "2026-11-01", type: "all", v: "2026-12", rentNote: "Commercial rents for Regina use the Saskatchewan index." });
-  assert.match(regina, /data version 2026-12\. Commercial rents for Regina use the Saskatchewan index\. Jason Schellenberg\./);
+test("the print line and copied link carry the city, date, type and version", () => {
+  const sel = { city: "calgary", date: "2026-11-01", type: "office", v: "2026-12" };
+  assert.equal(cite.viewUrl(sel), "https://jayschellenberg.github.io/effective-date-canada/?city=calgary&date=2026-11-01&type=office&v=2026-12");
+  assert.equal(cite.printLine(sel), `Data version 2026-12. Compiled by Jason Schellenberg. ${cite.viewUrl(sel)}`);
 });
 
 const VERSION = new URL("../data/v/2026-12/", import.meta.url);
@@ -206,11 +204,6 @@ test("SLOS direction: within the flat band is no direction, and ends a streak", 
 test("summary sources list only sources with a sentence", () => {
   const only = ctx({ policy: null, goc10: null, slos: null, constructionLead: null, rental: null, commercialLead: null });
   assert.deepEqual(rules.summarySources(only), ["permits"]);
-});
-
-test("cite line carries the byline", () => {
-  const line = cite.line({ city: "winnipeg", cityLabel: "Winnipeg", date: "2026-11-01", type: "office", v: "2026-12" });
-  assert.match(line, /data version 2026-12\. Jason Schellenberg\. https:\/\//);
 });
 
 test("every collection is cut to what was published by the effective date", () => {

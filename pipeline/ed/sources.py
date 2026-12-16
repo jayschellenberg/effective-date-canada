@@ -92,6 +92,38 @@ SOURCES = {
     },
 }
 
+# Where a reader can get the data themselves: the publisher's own table or a
+# direct download of the series the site uses. Shown under each exhibit.
+LINKS = {
+    "boc": [
+        {"label": "Bank of Canada Valet: policy rate, CORRA, prime and 5-year mortgage rate (CSV)", "url": "https://www.bankofcanada.ca/valet/observations/V39079,AVG.INTWO,V80691311,V80691335/csv"},
+    ],
+    "slos": [
+        {"label": "Bank of Canada Valet: Senior Loan Officer Survey, business lending (CSV)", "url": "https://www.bankofcanada.ca/valet/observations/SLOS_BUS_LEND,SLOS_BUS_LEND_PC,SLOS_BUS_LEND_NP/csv"},
+    ],
+    "auction": [
+        {"label": "Bank of Canada auction results", "url": "https://www.bankofcanada.ca/markets/government-securities-auctions/calls-for-tenders-and-results/"},
+    ],
+    "fin": [
+        {"label": "Statistics Canada table 10-10-0122-01", "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1010012201"},
+    ],
+    "bcpi": [
+        {"label": "Statistics Canada table 18-10-0289-01", "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810028901"},
+    ],
+    "cmhc": [
+        {"label": "Statistics Canada table 34-10-0127-01 (vacancy rates)", "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3410012701"},
+        {"label": "Statistics Canada table 34-10-0133-01 (average rents)", "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3410013301"},
+    ],
+    "permits": [
+        {"label": "Statistics Canada table 34-10-0292-01", "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3410029201"},
+    ],
+    "crspi": [
+        {"label": "Statistics Canada table 18-10-0255-01", "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810025501"},
+    ],
+}
+for _key, _links in LINKS.items():
+    SOURCES[_key]["links"] = _links
+
 BOC_CHANGES = [
     "the value on or before each date is selected from the Bank's daily and weekly series",
     "survey quarters are dated to their quarter end",

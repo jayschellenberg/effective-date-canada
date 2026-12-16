@@ -1,6 +1,6 @@
 /* Effective Date Canada: base styles.
    A modern data page: neutral surfaces, one sans-serif, numbers first, one
-   teal accent for the selected series and one orange for its comparison.
+   red accent for the selected series and one steel blue for its comparison.
    The two chart colours pass the dataviz palette checks (lightness band,
    chroma floor, colour-blind separation, contrast) on both surfaces. */
 
@@ -15,9 +15,9 @@
   --ink-muted: #5b6470;   /* 5.9:1 on white */
   --ink-faint: #9aa3ad;   /* de-emphasized chart marks only, never text */
   --rule: #e3e6ea;        /* hairlines and gridlines, never data */
-  --accent: #00809a;      /* teal: the selected series and the date marker */
-  --accent-text: #006a80; /* teal for text and links, 5.6:1 on white */
-  --compare: #b4532a;     /* orange: the comparison series */
+  --accent: #c8102e;      /* red: the selected series and the date marker */
+  --accent-text: #b00d28; /* red for text and links, 6.6:1 on white */
+  --compare: #3a6ea5;     /* steel blue: the comparison series */
   --accent-soft: color-mix(in srgb, var(--accent) 10%, var(--surface));
 
   --sans: Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
@@ -39,7 +39,7 @@
   --space-7: 3rem;
 
   --radius: 10px;
-  --measure: 70ch;
+  --measure: none; /* text runs the full width of its card or the page */
   --page: 80rem;
   --gutter: clamp(1rem, 3vw, 2rem);
 }
@@ -52,9 +52,9 @@
     --ink-muted: #a3acb6;
     --ink-faint: #5f6873;
     --rule: #2a2f36;
-    --accent: #14a0aa;
-    --accent-text: #4cc0c8;
-    --compare: #dc7a48;
+    --accent: #ef5350;
+    --accent-text: #ff8a80;
+    --compare: #5b8fd0;
   }
 }
 
@@ -531,23 +531,34 @@ main {
   margin: 0;
 }
 
-.cite-text {
-  font-size: var(--step-0);
-  line-height: 1.55;
-  max-width: var(--measure);
-  margin: var(--space-3) 0 var(--space-4);
-  overflow-wrap: anywhere;
-}
-
-.cite-actions {
+.page-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
+  margin-top: var(--space-3);
 }
 
-.cite-status {
+.action-status {
   font-size: var(--step--1);
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+/* Why a chart is short, or when a missing figure first appears. */
+.chart-note {
+  margin: var(--space-2) 0 var(--space-4);
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--compare);
+  font-size: var(--step--1);
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.data-links {
+  margin: var(--space-2) 0 0;
+  font-size: var(--step--2);
+  line-height: 1.6;
   color: var(--ink-muted);
 }
 
@@ -726,6 +737,29 @@ main {
 .prose p a,
 .prose li a {
   overflow-wrap: anywhere;
+}
+
+.doc-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+@media (min-width: 64rem) {
+  .doc-layout {
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+
+  .doc-layout .toc {
+    position: sticky;
+    top: calc(var(--masthead-h, 4rem) + var(--space-4));
+    margin: 0;
+  }
+
+  .doc-layout .toc ol {
+    columns: 1;
+  }
 }
 
 .toc {

@@ -10,12 +10,12 @@
   <meta name="theme-color" content="#15181c" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <!-- ?r= is the build revision: change it with every release of code or styles. -->
-  <link rel="stylesheet" href="css/base.css?r=2026-12-16b">
-  <link rel="stylesheet" href="css/print.css?r=2026-12-16b" media="print">
+  <link rel="stylesheet" href="css/base.css?r=2026-12-17a">
+  <link rel="stylesheet" href="css/print.css?r=2026-12-17a" media="print">
   <script src="vendor/d3.v7.9.0.min.js" defer></script>
-  <script type="module" src="js/conditions.js?r=2026-12-16b"></script>
+  <script type="module" src="js/conditions.js?r=2026-12-17a"></script>
 </head>
-<body class="is-loading">
+<body data-page="conditions" class="is-loading">
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="page">
     <header class="masthead">
@@ -42,7 +42,12 @@
       <header class="page-head">
         <h1 id="page-title">Market conditions</h1>
         <p class="page-asof" id="page-asof">Real estate market conditions for 15 Canadian cities as of a chosen date, from public agency data credited under each exhibit.</p>
-        <p class="print-only">City: <span id="city-print"></span>. Property type: <span id="type-print"></span>. Effective date: <span id="date-print"></span>.</p>
+        <p class="print-only">City: <span id="city-print"></span>. Property type: <span id="type-print"></span>. Effective date: <span id="date-print"></span>. <span id="version-print"></span></p>
+        <div class="page-actions no-print">
+          <button type="button" class="button" id="copy-link">Copy link to this view</button>
+          <button type="button" class="button" id="print">Print or save as PDF</button>
+          <span class="action-status" id="action-status" role="status"></span>
+        </div>
         <p class="state-note" id="state-note" role="status" hidden></p>
         <p class="load-status" id="load-status" role="status">Loading the data.</p>
       </header>
@@ -50,8 +55,10 @@
       <section class="exhibit summary-exhibit" aria-labelledby="summary-title">
         <h2 class="exhibit-title" id="summary-title">Summary</h2>
         <div class="tiles" id="tiles"></div>
+        <p class="chart-note" id="summary-later" hidden></p>
         <div class="summary" id="summary" aria-live="polite"></div>
         <p class="source-line" id="summary-source"></p>
+        <p class="data-links" id="summary-data"></p>
       </section>
 
       <div class="cards">
@@ -60,84 +67,87 @@
           <h2 class="exhibit-title" id="rates-title">Rates on the effective date</h2>
           <p class="dek" id="rates-dek"></p>
           <div class="exhibit-body chart-box" id="rates-chart"></div>
+          <p class="chart-note" id="rates-note" hidden></p>
           <table class="data-table" id="rates-table">
             <caption class="visually-hidden">Canadian interest rates on the effective date and their change from a year earlier</caption>
             <thead><tr><th scope="col">Rate</th><th scope="col" class="num">Observed</th><th scope="col" class="num">Value</th><th scope="col" class="num">Change from a year earlier</th></tr></thead>
             <tbody></tbody>
           </table>
           <p class="source-line" id="rates-source"></p>
+          <p class="data-links" id="rates-data"></p>
         </section>
         <section class="exhibit wide" aria-labelledby="construction-title">
           <p class="kicker">Construction cost</p>
           <h2 class="exhibit-title" id="construction-title">Construction cost</h2>
           <p class="dek" id="construction-dek"></p>
           <div class="exhibit-body chart-box" id="construction-chart"></div>
+          <p class="chart-note" id="construction-note" hidden></p>
           <table class="data-table" id="construction-table">
             <caption class="visually-hidden">Building construction price indexes for the city and their 12-month change</caption>
             <thead><tr><th scope="col">Building type</th><th scope="col" class="num">Quarter</th><th scope="col" class="num">Index</th><th scope="col" class="num">12-month change</th><th scope="col" class="num">15-CMA 12-month change</th></tr></thead>
             <tbody></tbody>
           </table>
           <p class="source-line" id="construction-source"></p>
+          <p class="data-links" id="construction-data"></p>
         </section>
         <section class="exhibit" aria-labelledby="rental-title">
           <p class="kicker">Rental market</p>
           <h2 class="exhibit-title" id="rental-title">Rental market</h2>
           <p class="dek" id="rental-dek"></p>
           <div class="exhibit-body chart-box" id="rental-chart"></div>
+          <p class="chart-note" id="rental-note" hidden></p>
           <table class="data-table" id="rental-table">
             <caption class="visually-hidden">CMHC Rental Market Survey vacancy rate and average two-bedroom rents</caption>
             <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Survey</th><th scope="col" class="num">Value</th><th scope="col" class="num">Change from a year earlier</th></tr></thead>
             <tbody></tbody>
           </table>
           <p class="source-line" id="rental-source"></p>
+          <p class="data-links" id="rental-data"></p>
         </section>
         <section class="exhibit" aria-labelledby="commercial-title">
           <p class="kicker">Commercial rents</p>
           <h2 class="exhibit-title" id="commercial-title">Commercial rents</h2>
           <p class="dek" id="commercial-dek"></p>
           <div class="exhibit-body chart-box" id="commercial-chart"></div>
+          <p class="chart-note" id="commercial-note" hidden></p>
           <table class="data-table" id="commercial-table">
             <caption class="visually-hidden">Statistics Canada commercial rents services price index for the city and Canada</caption>
             <thead><tr><th scope="col">Index</th><th scope="col" class="num">Month</th><th scope="col" class="num">Index (2019 = 100)</th><th scope="col" class="num">12-month change</th></tr></thead>
             <tbody></tbody>
           </table>
           <p class="source-line" id="commercial-source"></p>
+          <p class="data-links" id="commercial-data"></p>
         </section>
         <section class="exhibit" aria-labelledby="permits-title">
           <p class="kicker">Building permits</p>
           <h2 class="exhibit-title" id="permits-title">Building permits</h2>
           <p class="dek" id="permits-dek"></p>
           <div class="exhibit-body chart-box" id="permits-chart"></div>
+          <p class="chart-note" id="permits-note" hidden></p>
           <table class="data-table" id="permits-table">
             <caption class="visually-hidden">Value of building permits over 12 months, by category</caption>
             <thead><tr><th scope="col">Category</th><th scope="col" class="num">12 months to</th><th scope="col" class="num">Value</th><th scope="col" class="num">Prior 12 months</th><th scope="col" class="num">Change</th></tr></thead>
             <tbody></tbody>
           </table>
           <p class="source-line" id="permits-source"></p>
+          <p class="data-links" id="permits-data"></p>
         </section>
         <section class="exhibit" aria-labelledby="lending-title">
           <p class="kicker">Lending conditions, national</p>
           <h2 class="exhibit-title" id="lending-title">Business lending conditions</h2>
           <p class="dek" id="lending-dek"></p>
           <div class="exhibit-body chart-box" id="lending-chart"></div>
+          <p class="chart-note" id="lending-note" hidden></p>
           <table class="data-table" id="lending-table">
             <caption class="visually-hidden">Bank of Canada Senior Loan Officer Survey, balance of opinion on business lending conditions</caption>
             <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Survey</th><th scope="col" class="num">Balance of opinion</th><th scope="col" class="num">Run</th></tr></thead>
             <tbody></tbody>
           </table>
           <p class="source-line" id="lending-source"></p>
+          <p class="data-links" id="lending-data"></p>
         </section>
       </div>
 
-      <section class="exhibit cite-box" aria-labelledby="cite-title">
-        <h2 class="exhibit-title" id="cite-title">Cite this page</h2>
-        <p class="cite-text" id="cite-text"></p>
-        <div class="cite-actions no-print">
-          <button type="button" class="button" id="cite-copy">Copy citation</button>
-          <button type="button" class="button" id="print">Print or save as PDF</button>
-          <span class="cite-status" id="cite-status" role="status"></span>
-        </div>
-      </section>
     </main>
 
     <footer class="site-footer">

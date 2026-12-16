@@ -1,7 +1,7 @@
 /* Effective Date Canada: print and Save as PDF.
    Letter paper, 0.6 in margins, always light. Controls and nav are hidden;
    the chosen city, type and date print in the page head instead. Source
-   lines, the citation and the byline stay. */
+   lines, source-data links and the version line stay. */
 
 @page {
   size: letter;
@@ -15,9 +15,9 @@
   --ink-muted: #4d5560;
   --ink-faint: #9aa3ad;
   --rule: #d5d9de;
-  --accent: #00809a;
-  --accent-text: #006a80;
-  --compare: #b4532a;
+  --accent: #c8102e;
+  --accent-text: #b00d28;
+  --compare: #3a6ea5;
   color-scheme: light;
 }
 
@@ -144,8 +144,16 @@ a {
   text-decoration: none;
 }
 
-.cite-text {
-  font-size: 9.5pt;
+.chart-note {
+  border-left-color: var(--ink);
+}
+
+.data-links a {
+  text-decoration: underline;
+}
+
+.doc-layout {
+  display: block;
 }
 
 .site-footer {

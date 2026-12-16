@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-17: chart notes, source-data links, red accent, full-width text
+
+- Notes under each chart say why a line starts late (the source table starts then, a 12-month figure needs a year of data, or this site holds the series from a later date). The summary lists headline figures not yet published on the chosen date, with the first date that shows each.
+- "Cite this page" is gone. Each exhibit links to its source data: the Statistics Canada table, or a Bank of Canada Valet CSV of the exact series. The page head has "Copy link to this view" and "Print or save as PDF"; a printed page carries its data version and link.
+- Colours: red accent (#c8102e) with steel blue for comparisons; lighter versions in dark mode. Both pass the palette checks.
+- Text runs the full width of its card. The methodology page has a sticky contents sidebar.
+- Version 2026-12 manifest: each source gains a `links` list. No figure changed.
+
 ## 2026-12-16: 15 cities, commercial rents, first-of-month dates, new design
 
 Version 2026-12, not yet relied on, was rebuilt in place (decision 0006 amendment).

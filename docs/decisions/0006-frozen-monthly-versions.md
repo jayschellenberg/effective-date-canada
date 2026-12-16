@@ -12,7 +12,7 @@ Each refresh writes a new folder, `site/data/v/YYYY-MM/`. It never edits an olde
 
 ## Consequences
 
-- A cited link always shows the cited numbers.
+- A link with `v=` always shows the same numbers.
 - A quiet note appears when a newer version exists.
 - The repo grows with each refresh.
 - Fixing an error means a new version, not an edit.
