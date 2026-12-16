@@ -138,3 +138,42 @@ test("a loss and a suppressed count are worded as such", () => {
   assert.match(text, /cover incorporated motels in Canada .* the number of businesses is not published/);
   assert.match(text, /leaving a net loss of 3\.2%/);
 });
+
+// ---------- Review fixes (Codex, December 16, 2026) ----------
+
+test("a bare month is read as its first day, so it cannot unlock a later year", () => {
+  const r = bench.read("?date=2025-12&year=2024", OPTS);
+  assert.equal(r.date, "2025-12-01");
+  assert.equal(r.year, "2023");
+  assert.match(r.note, /read as December 1, 2025/);
+  assert.match(r.note, /2024 data had not been released/);
+});
+
+test("inherited object keys are not accepted from the URL", () => {
+  const r = bench.read("?status=constructor&geo=toString", OPTS);
+  assert.equal(r.status, "3");
+  assert.equal(r.geo, "00");
+  assert.equal(bench.rowState({ 2024: { 46: {} } }, "2024", "46", "constructor"), "absent");
+});
+
+test("cutoffs in millions are shown exactly", () => {
+  assert.equal(bench.rangeWords(981, 1879), "$981K to $1.879M");
+  assert.equal(bench.rangeWords(1880, 5000), "$1.88M to $5M");
+});
+
+test("subject revenue reads separators, and a decimal comma as a decimal", () => {
+  assert.equal(bench.parseDollars("$750,000"), 750000);
+  assert.equal(bench.parseDollars("750 000"), 750000);
+  assert.equal(bench.parseDollars("40 000,00"), 40000);
+  assert.equal(bench.parseDollars("1,234,567.89"), 1234567.89);
+  assert.equal(bench.parseDollars("75,00,000"), null);
+  assert.equal(bench.parseDollars("-5"), null);
+  assert.equal(bench.parseDollars("abc"), null);
+});
+
+test("a group average outside its published range is found and worded", () => {
+  const row = bench.unpack(stored({ b: [30, 129, 387, 900, 5000], r: [700, 60, 665.9, 600, 2000] }), ITEMS);
+  assert.deepEqual(bench.outsideRanges(row), [2]);
+  assert.match(bench.outsideWords(row, [2]), /lower middle group's average \(\$665,900\) is outside its range \(\$129K to \$387K\)/);
+  assert.deepEqual(bench.outsideRanges(bench.unpack(stored(), ITEMS)), []);
+});

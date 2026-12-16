@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-16: benchmark review fixes
+
+An outside code review (Codex) of the benchmarks found 15 problems; all are fixed. No published figure changed.
+
+- Page: revenue cutoffs in millions are shown exactly ($1.879M, was $1.88M), so the highlighted group matches the range shown. The average revenue now shows its ISED grade and marks E. Where ISED's average for a group lies outside the group's range (19 rows), a note says so. A bare-month date link (`date=2025-12`) is read as the first of the month, as on the market conditions page, so it cannot show a year released later. A revenue typed with a decimal comma (40 000,00) is read correctly. Two quick changes in a row no longer lose the first. A malformed link no longer stops the page loading.
+- Pipeline: a refresh now stops if two items' size-group columns trade places, a row has no year, a data row is the wrong width, a row is in only one of the two files, a share reporting is outside 0 to 100%, or a release date is earlier than its archived evidence.
+- Rebuild check: now also stops on a change to the item order or to the release dates the page reads from the manifest. `--allow-changes` lifting these checks is now documented.
+
 ## 2026-12-16: expense benchmarks
 
 Version 2026-12 was rebuilt in place to add the benchmarks. Every value already published is unchanged (decision 0015).

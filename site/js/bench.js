@@ -52,6 +52,7 @@ export const GRADES = { A: "excellent", B: "very good", C: "good", D: "acceptabl
 
 const isNum = (x) => typeof x === "number" && Number.isFinite(x);
 const FIRST = /^(\d{4})-(0[1-9]|1[0-2])-01$/;
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const shown = (raw) => String(raw).slice(0, 24);
 
 // ---------- Rows ----------
@@ -70,7 +71,7 @@ export function unpack(stored, items) {
 // nothing published) or "absent" (no row in ISED's file).
 export function rowState(file, year, geo, status) {
   const stored = ((file || {})[year] || {})[geo];
-  if (!stored || !(status in stored)) return "absent";
+  if (!stored || !Object.hasOwn(stored, status)) return "absent";
   return Object.keys(stored[status]).length ? "value" : "suppressed";
 }
 
@@ -123,12 +124,39 @@ export function groupFor(dollars, bounds, range = [30, 5000]) {
 
 // "$30K to $49K", from bounds in $ thousands.
 export function rangeWords(lo, hi) {
-  const k = (x) => (x >= 1000 ? `$${(x / 1000).toFixed(x % 1000 ? 2 : 0).replace(/\.?0+$/, "")}M` : `$${x}K`);
+  // Bounds are whole $ thousands, so three decimals show a cutoff exactly
+  // ($1.879M, not a rounded $1.88M that a subject could fall either side of).
+  const k = (x) => (x >= 1000 ? `$${(x / 1000).toFixed(3).replace(/\.?0+$/, "")}M` : `$${x}K`);
   return isNum(lo) && isNum(hi) ? `${k(lo)} to ${k(hi)}` : "Range not published";
 }
 
 export const pctText = (x) => (isNum(x) ? format.pct(x / 100, 1) : "x");
 export const thousands = (x) => (isNum(x) ? format.money(x * 1000) : "x");
+
+// A subject's revenue as typed: "$750,000", "750 000" or "750000". A comma
+// followed by one or two final digits is a decimal comma ("40 000,00"), so it
+// is not read as a thousands separator. null when it is not a number.
+export function parseDollars(raw) {
+  let s = String(raw || "").replace(/[$\s  ]/g, "");
+  if (!s) return null;
+  if (/,\d{1,2}$/.test(s) && !s.includes(".")) s = s.replace(/,(\d{1,2})$/, ".$1");
+  if (!/^(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$/.test(s)) return null;
+  const x = Number(s.replace(/,/g, ""));
+  return Number.isFinite(x) && x >= 0 ? x : null;
+}
+
+// Size groups (1-4) whose published average revenue is outside the group's
+// published range, as ISED published both (benchmarks.outside_ranges).
+export function outsideRanges(row) {
+  const b = row.bounds || [];
+  const r = row.rev || [];
+  return [1, 2, 3, 4].filter((g) => isNum(b[g - 1]) && isNum(b[g]) && isNum(r[g]) && (r[g] < b[g - 1] || r[g] > b[g]));
+}
+
+export function outsideWords(row, groups) {
+  const parts = groups.map((g) => `the ${GROUPS[g].toLowerCase()} group's average (${thousands(row.rev[g])}) is outside its range (${rangeWords(row.bounds[g - 1], row.bounds[g])})`);
+  return `As ISED published them, ${parts.join(", and ")}; place a subject near a cutoff with care.`;
+}
 
 // ---------- URL state ----------
 
@@ -151,7 +179,7 @@ export function read(search, opts) {
   const rawGeo = p.get("geo");
   const rawCity = p.get("city");
   if (rawGeo) {
-    if (rawGeo in opts.geos) geo = rawGeo;
+    if (Object.hasOwn(opts.geos, rawGeo)) geo = rawGeo;
     else notes.push(`Province ${shown(rawGeo)} not found. Showing Canada.`);
   } else if (rawCity) {
     const city = (opts.cities || []).find((c) => c.slug === rawCity);
@@ -162,13 +190,18 @@ export function read(search, opts) {
   let status = DEFAULT_STATUS;
   const rawStatus = p.get("status");
   if (rawStatus) {
-    if (rawStatus in opts.statuses) status = rawStatus;
+    if (Object.hasOwn(opts.statuses, rawStatus)) status = rawStatus;
     else notes.push(`Business type ${shown(rawStatus)} not found. Showing all businesses.`);
   }
 
   const range = dateRange(opts.available, opts.latest);
   let date = range.latest;
-  const rawDate = p.get("date");
+  let rawDate = p.get("date");
+  if (rawDate && MONTH.test(rawDate)) {
+    // A bare month is read as its first day, as on the market conditions page.
+    notes.push(`Date ${shown(rawDate)} is read as ${format.longDate(`${rawDate}-01`)}.`);
+    rawDate = `${rawDate}-01`;
+  }
   if (rawDate) {
     if (FIRST.test(rawDate) && rawDate >= range.earliest && rawDate <= range.latest) date = rawDate;
     else if (FIRST.test(rawDate) && rawDate < range.earliest) {

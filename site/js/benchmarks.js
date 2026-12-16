@@ -33,6 +33,7 @@ const app = {
   index: null,
   file: null, // the shown industry's rows
   sel: null, // {industry, geo, status, date, year}
+  pending: null, // the view asked for while its industry file loads
 };
 const files = new Map();
 const latest = data.latestWins();
@@ -175,19 +176,30 @@ function groupHeads(row, after) {
 function renderRevenue(row) {
   const table = $("revenue-table");
   const head = el("tr");
-  head.append(el("th", { scope: "col" }, "Measure"), ...groupHeads(row));
+  head.append(el("th", { scope: "col" }, "Measure"), ...groupHeads(row, el("th", { scope: "col", class: "num" }, "Grade")));
   table.tHead.replaceChildren(head);
   const groups = [1, 2, 3, 4];
   const lines = [
-    ["Businesses", [Number.isFinite(row.n) ? row.n.toLocaleString("en-CA") : "x", ...groups.map(() => "A quarter")]],
-    ["Average revenue", [0, ...groups].map((i) => bench.thousands((row.rev || [])[i]))],
+    ["Businesses", [Number.isFinite(row.n) ? row.n.toLocaleString("en-CA") : "x", ...groups.map(() => "A quarter")], null],
+    ["Average revenue", [0, ...groups].map((i) => bench.thousands((row.rev || [])[i])), row.q || "x"],
   ];
-  table.tBodies[0].replaceChildren(...lines.map(([label, cells]) => {
+  table.tBodies[0].replaceChildren(...lines.map(([label, cells, grade]) => {
     const tr = el("tr");
     tr.append(el("th", { scope: "row" }, label));
-    cells.forEach((c, i) => tr.append(el("td", { class: `num${i === 0 ? " whole" : ""}`, "data-group": String(i) }, c)));
+    cells.forEach((c, i) => {
+      tr.append(el("td", { class: `num${i === 0 ? " whole" : ""}`, "data-group": String(i) }, c));
+      if (i === 0) {
+        tr.append(el("td", { class: `num grade${grade === "E" ? " is-weak" : ""}`, title: bench.GRADES[grade] || "" }, grade || ""));
+      }
+    });
     return tr;
   }));
+  const notes = [];
+  if (row.q === "E") notes.push("Grade E: use with caution (ISED).");
+  const odd = bench.outsideRanges(row);
+  if (odd.length) notes.push(bench.outsideWords(row, odd));
+  $("revenue-note").textContent = notes.join(" ");
+  $("revenue-note").hidden = !notes.length;
 }
 
 function renderExpenses(row) {
@@ -216,12 +228,12 @@ function renderExpenses(row) {
 
 function renderSubject() {
   const row = app.row;
-  const raw = $("subject-revenue").value.replace(/[$,\s]/g, "");
+  const raw = $("subject-revenue").value;
   const out = $("subject-result");
   document.querySelectorAll(".bench-table [data-group]").forEach((c) => c.classList.remove("is-subject"));
-  if (!raw) { out.textContent = ""; return; }
-  const dollars = Number(raw);
-  if (!Number.isFinite(dollars) || dollars < 0) { out.textContent = "Enter a revenue in dollars, for example 750000."; return; }
+  if (!raw.trim()) { out.textContent = ""; return; }
+  const dollars = bench.parseDollars(raw);
+  if (dollars === null) { out.textContent = "Enter a revenue in dollars, for example 750,000 or 750000."; return; }
   const found = row && bench.groupFor(dollars, row.bounds, app.index.range);
   if (!found) { out.textContent = "ISED did not publish the group bounds for this view."; return; }
   if (found.outside) {
@@ -313,6 +325,7 @@ async function show(next, loaded, note) {
 }
 
 async function applySearch(search) {
+  app.pending = null;
   const choice = resolveVersion(new URLSearchParams(search).get("v"), app.versions);
   const loaded = await loadVersion(choice.v);
   if (!loaded.manifest.benchmarks) throw new Error(`Version ${choice.v} has no benchmarks.`);
@@ -322,13 +335,20 @@ async function applySearch(search) {
 }
 
 async function choose(change) {
-  const next = { ...app.sel, ...change };
+  // Build on the last view asked for: while an industry file is still
+  // loading, app.sel is the view before it, and a second change must not
+  // drop the first.
+  const base = app.pending || app.sel;
+  const next = { ...base, ...change };
   // A new date shows the newest year released by then, unless the reader
   // picked a year that is still offered.
   const years = bench.releasedBy(available(app.manifest), next.date);
-  const wasLatest = app.sel.year === latestYear();
+  const wasLatest = base.year === bench.releasedBy(available(app.manifest), base.date)[0];
   if (!years.includes(next.year) || ("date" in change && wasLatest)) next.year = years[0];
-  if (await show({ ...next, v: app.v }, { manifest: app.manifest, index: app.index }, null)) {
+  app.pending = next;
+  const shownNow = await show({ ...next, v: app.v }, { manifest: app.manifest, index: app.index }, null);
+  if (app.pending === next) app.pending = null;
+  if (shownNow) {
     const search = url();
     if (search !== location.search) history.pushState(null, "", search);
   }

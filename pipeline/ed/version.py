@@ -109,6 +109,14 @@ def _files(payloads: dict) -> dict[str, dict]:
             if not _SLUG.match(slug):
                 raise ValueError(f"bad industry slug {slug!r}")
             files[f"benchmarks/{slug}.json"] = rows
+        # The page takes release dates from the manifest; they must be the
+        # index's own (pinned, evidenced) dates.
+        shown = (payloads["manifest"].get("benchmarks") or {}).get("available") or {}
+        years = bench["index"].get("years") or {}
+        for year, date in shown.items():
+            if (years.get(year) or {}).get("available") != date:
+                raise ValueError(f"manifest benchmark release {year} {date} is not the index's "
+                                 f"{(years.get(year) or {}).get('available')}")
     for rel, content in files.items():
         found = _banned(content)
         if found:
@@ -292,6 +300,11 @@ def load_benchmarks(folder: Path) -> dict[str, object]:
     out = benchmarks.flatten({"index": index, "industries": industries})
     for year, meta in (index.get("years") or {}).items():
         out[f"release/{year}"] = meta.get("available")
+    # The dates the page actually uses (manifest), kept apart from the index's.
+    path = Path(folder) / "manifest.json"
+    manifest = (json.loads(path.read_text(encoding="utf-8")).get("benchmarks") or {}) if path.exists() else {}
+    for year, date in (manifest.get("available") or {}).items():
+        out[f"shown/{year}"] = date
     return out
 
 

@@ -251,7 +251,14 @@ def decode(body: bytes) -> str:
 def _rows(text: str, what: str):
     reader = csv.reader(io.StringIO(text))
     header = [_head(c) for c in next(reader)]
-    rows = [r for r in reader if len(r) == len(header)]
+    rows = []
+    for r in reader:
+        if len(r) == len(header):
+            rows.append(r)
+        elif len(r) >= 3:
+            # A short or long data row would shift every number after the gap;
+            # only stray fragments (the 2023 file ends with a two-cell line) are skipped.
+            raise LayoutError(f"{what}: row {reader.line_num} has {len(r)} columns, expected {len(header)}")
     if len(rows) < MIN_ROWS:
         raise LayoutError(f"{what}: only {len(rows):,} rows (expected over {MIN_ROWS:,})")
     return header, rows
@@ -264,11 +271,24 @@ def _wanted(codes: dict[str, str]):
     return keep
 
 
+# Files ISED published with the year column left blank in every row. Any other
+# file must carry the year in each row used, so a row from another year cannot
+# pass as this one.
+YEARLESS = {(2017, "revenue")}
+
+
 def _check_year(row, header, year, what):
     lower = [h.lower() for h in header]
     col = lower.index("year") if "year" in lower else len(header) - 1
-    if row[col].strip() and int(float(row[col])) != year:
-        raise LayoutError(f"{what}: row for year {row[col]}, expected {year}")
+    raw = row[col].strip()
+    if not raw and (year, what.split()[0]) in YEARLESS:
+        return
+    try:
+        found = int(float(raw))
+    except ValueError:
+        raise LayoutError(f"{what}: row {row[:3]} has no year ({raw!r})") from None
+    if found != year:
+        raise LayoutError(f"{what}: row for year {raw}, expected {year}")
 
 
 def parse_revenue(text: str, year: int, codes: dict[str, str]) -> dict[tuple, dict]:
@@ -301,6 +321,13 @@ def parse_revenue(text: str, year: int, codes: dict[str, str]) -> dict[tuple, di
     return out
 
 
+def _names(rest: str, name: str) -> bool:
+    """A size-group header's item part matches the item: the files shorten
+    some names ("Cost of Sales" for "Cost of Sales (direct expenses)") and
+    lengthen one ("... and warehouse expense")."""
+    return len(rest) >= 4 and (rest.startswith(name) or name.startswith(rest))
+
+
 def _item_columns(header: list[str], what: str) -> dict[str, int]:
     """Item key -> index of its whole-industry column, checking the six
     columns after it."""
@@ -315,6 +342,10 @@ def _item_columns(header: list[str], what: str) -> dict[str, int]:
         for j, prefix in enumerate(_ITEM_TAIL, start=1):
             if not lower[i + j].startswith(prefix):
                 raise LayoutError(f"{what}: column {i + j} after {name!r} is {header[i + j]!r}, expected {prefix}")
+            # The four size-group headers also name the item ("Bottom Quartile
+            # Cost of Sales"), so two items' group columns cannot trade places.
+            if 2 <= j <= 5 and not _names(lower[i + j][len(prefix):].strip(), name.lower()):
+                raise LayoutError(f"{what}: column {i + j} is {header[i + j]!r}, expected {prefix} {name}")
         found[key] = i
         start = i + 7
     return found
@@ -374,6 +405,10 @@ def build(log=print, fetch=_fetch, industries=INDUSTRIES, years=YEARS, provinces
         log(f"Reading ISED Financial Performance Data {year}")
         revenue = parse_revenue(fetch(y["revenue"], f"fpd/{year}_rev_30k_5m.csv"), year, codes)
         expenses = parse_expenses(fetch(y["expenses"], f"fpd/{year}_pct_30k_5m.csv"), year, codes)
+        unpaired = sorted(set(revenue) ^ set(expenses))
+        if unpaired:
+            raise LayoutError(f"{year}: {len(unpaired)} rows in only one of the revenue and expense files, "
+                              f"first {unpaired[0]}")
         for (slug, geo, status) in sorted(set(revenue) | set(expenses)):
             if geo not in provinces:
                 continue
@@ -429,13 +464,18 @@ def _prune(entry: dict) -> dict:
     return out
 
 
-def unpack(e: dict) -> dict:
-    """The readable form of a stored row (for checks and tests)."""
+def unpack(e: dict, items: list[str] | None = None) -> dict:
+    """The readable form of a stored row (for checks and tests). `items` is
+    the stored index's item order, which the page uses; the default is the
+    current ITEMS order."""
     if not e:
         return {}
+    keys = items or [k for k, _ in ITEMS]
     out = {"n": e.get("n"), "bounds": e.get("b"), "rev": e.get("r"), "q": e.get("q")}
     if "i" in e:
-        out["items"] = {k: v for (k, _), v in zip(ITEMS, e["i"])}
+        if len(e["i"]) != len(keys):
+            raise ValueError(f"row has {len(e['i'])} items, index lists {len(keys)}")
+        out["items"] = dict(zip(keys, e["i"]))
     return out
 
 
@@ -473,9 +513,32 @@ def identity_gaps(items: dict, col: int = 0) -> dict[str, float]:
     return gaps
 
 
+def evidence_date(url: str) -> str | None:
+    """The capture date of an Internet Archive URL (web/20251219.../...)."""
+    m = re.search(r"/web/(\d{4})(\d{2})(\d{2})", url)
+    return f"{m[1]}-{m[2]}-{m[3]}" if m else None
+
+
+def outside_ranges(e: dict) -> list[int]:
+    """Size groups (0-3) whose published average revenue is outside the
+    group's published range. ISED's bounds and averages are each rounded to
+    $1,000 and come from its own files; the page notes these rather than
+    the pipeline refusing them (methodology, "Expense benchmarks")."""
+    b, r = e.get("bounds") or [], e.get("rev") or []
+    out = []
+    for g in range(4):
+        if len(b) == 5 and len(r) == 5 and None not in (b[g], b[g + 1], r[g + 1]):
+            if not b[g] <= r[g + 1] <= b[g + 1]:
+                out.append(g)
+    return out
+
+
 def problems(payload: dict, industries=INDUSTRIES, years=YEARS) -> list[str]:
     out = []
     index, data = payload["index"], payload["industries"]
+    order = index.get("items")
+    if order != [k for k, _ in ITEMS]:
+        out.append(f"benchmarks: index item order {order} is not the parsed order")
     for ind in industries:
         slug = ind["slug"]
         for year in years:
@@ -486,7 +549,7 @@ def problems(payload: dict, industries=INDUSTRIES, years=YEARS) -> list[str]:
         for year, by_geo in by_year.items():
             for geo, by_status in by_geo.items():
                 for status, stored in by_status.items():
-                    e = unpack(stored)
+                    e = unpack(stored, order)
                     if not e:
                         continue
                     where = f"benchmarks {slug} {year} {geo}/{status}"
@@ -502,6 +565,10 @@ def problems(payload: dict, industries=INDUSTRIES, years=YEARS) -> list[str]:
                         continue
                     if e.get("n") is None and any(v[0] is not None for v in items.values()):
                         out.append(f"{where}: expense values published but the business count is suppressed")
+                    for item, vals in items.items():
+                        share = vals[6]
+                        if share is not None and not 0 <= share <= 100:
+                            out.append(f"{where}: {item} reported by {share}% of businesses")
                     for col in range(5):
                         for name, gap in identity_gaps(items, col).items():
                             if gap > TOLERANCE[name]:
@@ -512,6 +579,12 @@ def problems(payload: dict, industries=INDUSTRIES, years=YEARS) -> list[str]:
             out.append(f"benchmarks {y}: no availability date")
         elif meta["available"] <= f"{y}-12-31":
             out.append(f"benchmarks {y}: available {meta['available']} before the year ended")
+        else:
+            seen = evidence_date(meta.get("evidence") or "")
+            if seen is None:
+                out.append(f"benchmarks {y}: no archived evidence for the release date")
+            elif meta["available"] < seen:
+                out.append(f"benchmarks {y}: available {meta['available']} before the archived evidence ({seen})")
     return out
 
 
@@ -521,12 +594,14 @@ def flatten(payload: dict) -> dict[str, object]:
     """Every stored figure by a stable key, for diff and preservation:
     <slug>/<year>/<geo>/<status>/<field>[/<item>]."""
     out = {}
+    order = (payload.get("index") or {}).get("items")
+    out["items/order"] = order
     for slug, by_year in (payload.get("industries") or {}).items():
         for year, by_geo in by_year.items():
             for geo, by_status in by_geo.items():
                 for status, stored in by_status.items():
                     base = f"{slug}/{year}/{geo}/{status}"
-                    e = unpack(stored)
+                    e = unpack(stored, order)
                     if not e:
                         out[base] = "suppressed"
                         continue

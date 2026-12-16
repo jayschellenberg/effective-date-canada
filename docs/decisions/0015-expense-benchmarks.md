@@ -23,4 +23,4 @@ A Codex review of the plan (2026-12-16) raised 22 points, all accepted; the main
 - The data version grows by 1.7 MB, to 3.4 MB, inside the 8 MB budget.
 - A release can show a little later than it happened, never earlier. Years before 2016 exist (Internet Archive has 2014 and 2015 files) but are not loaded.
 - Small provinces and territories are often suppressed, especially for the less common industries; the page then points to Canada or another business type.
-- The rebuild of a version may add years, provinces or industries, but stops if it would change or drop a published figure, NAICS code or release date.
+- The rebuild of a version may add years, provinces or industries, but stops if it would change or drop a published figure, the item order, a NAICS code or a release date. `--allow-changes`, meant for reviewed source revisions, lifts this check as it does for the other series.

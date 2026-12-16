@@ -109,6 +109,11 @@ def refresh(args, log=print, builder=build, checker=validate.check) -> Path:
         found = benchmarks.problems(bench)
         if found:
             raise SystemExit("Refresh stopped; nothing was written.\n" + "\n".join(f"- {p}" for p in found[:40]))
+        odd = sum(1 for rows in bench["industries"].values() for g in rows.values() for s in g.values()
+                  for e in s.values() if benchmarks.outside_ranges(benchmarks.unpack(e)))
+        if odd:
+            log(f"Benchmarks: {odd} rows have a size group's average revenue outside its range "
+                "(as ISED published them; the page notes each one).")
     # Coverage and source notes come from the series actually published, so a
     # withheld source has neither a date nor a citation.
     all_series = dict(version.iter_series(payloads))
@@ -139,7 +144,7 @@ def refresh(args, log=print, builder=build, checker=validate.check) -> Path:
             shutil.rmtree(staged)
             raise SystemExit(f"Refresh stopped: rebuilding {ver} would change {len(kept)} published "
                              "values; nothing was written. Review them and rerun with --allow-changes "
-                             "if they are Statistics Canada or Bank of Canada revisions.\n"
+                             "if they are Statistics Canada, Bank of Canada or ISED revisions.\n"
                              + "\n".join(f"- {p}" for p in kept[:20]))
     try:
         folder = version.promote(staged, ver, site_dir, replace=replace,
