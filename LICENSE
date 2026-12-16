@@ -23,6 +23,12 @@ SOFTWARE.
 
 Data note: the MIT license above covers the code. The data files in
 site/data/ come from public agencies and keep each publisher's terms. Those
-terms are listed in docs/data-sources.md. Statistics Canada figures are
-adapted from Statistics Canada; this does not constitute an endorsement by
-Statistics Canada of this product.
+terms are listed in docs/data-sources.md. Construction price index and
+building permit figures are adapted from Statistics Canada; this does not
+constitute an endorsement by Statistics Canada of this product. Rental
+figures (rental.json) are Canada Mortgage and Housing Corporation data,
+reproduced and distributed on an "as is" basis with the permission of CMHC
+under the CMHC Licence Agreement for the Use of Data
+(https://www.cmhc-schl.gc.ca/about-us/terms-conditions/hmip-terms-conditions);
+anyone using them must agree to those terms. This does not constitute an
+endorsement by Canada Mortgage and Housing Corporation of this product.

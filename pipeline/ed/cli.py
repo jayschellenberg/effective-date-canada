@@ -58,6 +58,12 @@ def required_series() -> dict[str, set[str]]:
     return {"rates": keys} if keys else {}
 
 
+def _survey_span(series: dict[str, dict]) -> tuple[str, str] | None:
+    """First and last survey date across the published CMHC series."""
+    dates = [d for s in series.values() for d in s["dates"]]
+    return (min(dates), max(dates)) if dates else None
+
+
 def refresh(args, log=print, builder=build, checker=validate.check) -> Path:
     site_dir = Path(args.site_dir)
     ver = args.version or dt.date.today().strftime("%Y-%m")
@@ -89,7 +95,7 @@ def refresh(args, log=print, builder=build, checker=validate.check) -> Path:
         "data_through": data_through,
         "series_through": series_through,
         "sources": {src: note for src, note in SOURCES.items() if src in by_source},
-        "notices": notices(set(by_source)),
+        "notices": notices(set(by_source), _survey_span(by_source.get("cmhc", {}))),
     }
     folder = version.write(ver, payloads, site_dir)
     old = version.versions_dir(site_dir) / previous[0] if previous else None

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from ed import cli, config
+from ed import cli, config, sources
 from ed.rates import auctions, boc, statcan
 
 VERSIONS = Path(__file__).resolve().parents[2] / "site" / "data" / "v"
@@ -139,14 +139,53 @@ def test_auction_series_cite_and_date_when_enabled(tmp_path, monkeypatch):
     manifest = json.loads((folder / "manifest.json").read_text())
     assert manifest["data_through"]["auction"] == "2026-12-10"
     assert manifest["sources"]["auction"]["publisher"] == "Bank of Canada"
-    assert "latest auction of each term" in manifest["notices"][1]
+    assert "latest auction of each term" in _bank_notice(manifest)
+
+
+def _bank_notice(manifest):
+    found = [n for n in manifest["notices"] if n.startswith("Bank of Canada content is used under")]
+    assert len(found) == 1
+    return found[0]
+
+
+def test_rental_notice_covers_the_published_surveys(tmp_path):
+    folder = cli.refresh(_args(tmp_path), log=lambda _: None, builder=fake_build, checker=no_check)
+    manifest = json.loads((folder / "manifest.json").read_text())
+    assert sources.CMHC_NOTE in manifest["notices"]
+    data_notice = [n for n in manifest["notices"] if n.startswith("Source: Canada Mortgage and Housing Corporation")]
+    assert len(data_notice) == 1 and "October 2025 to October 2025 surveys" in data_notice[0]
+    assert manifest["sources"]["cmhc"]["publisher"] == "Adapted from Canada Mortgage and Housing Corporation"
+
+
+def test_committed_versions_credit_cmhc_under_its_licence():
+    # Stable requirements, not today's exact wording: frozen versions keep
+    # their text (decision 0006), but none may credit CMHC data to
+    # Statistics Canada (decision 0011).
+    for folder in sorted(VERSIONS.iterdir()):
+        manifest = json.loads((folder / "manifest.json").read_text())
+        rental = json.loads((folder / "rental.json").read_text())
+        has_cmhc = any(s["source"] == "cmhc" for s in rental.values())
+        assert ("cmhc" in manifest["sources"]) == has_cmhc, folder.name
+        if not has_cmhc:
+            continue
+        src = manifest["sources"]["cmhc"]
+        assert src["publisher"] == "Adapted from Canada Mortgage and Housing Corporation", folder.name
+        assert "Statistics Canada of this product" not in src["citation"], folder.name
+        assert src["note"] == sources.CMHC_NOTE and src["licence"].startswith("https://"), folder.name
+        assert sources.CMHC_NOTE in manifest["notices"], folder.name
+        assert any(n.startswith("Source: Canada Mortgage and Housing Corporation (CMHC)") and "as is" in n
+                   for n in manifest["notices"]), folder.name
+        for key, s in rental.items():
+            if s["source"] == "cmhc":
+                assert s["notice"].startswith("Source: Canada Mortgage and Housing Corporation (CMHC)"), (folder.name, key)
+                assert f"October {s['dates'][0][:4]} to October {s['dates'][-1][:4]}" in s["notice"], (folder.name, key)
+        assert len(manifest["notices"]) == len(set(manifest["notices"])), folder.name
 
 
 def test_notices_mention_auctions_only_when_published(tmp_path):
     folder = cli.refresh(_args(tmp_path), log=lambda _: None, builder=fake_build, checker=no_check)
     manifest = json.loads((folder / "manifest.json").read_text())
-    assert "auction" not in manifest["notices"][1]
-    assert manifest["notices"][1].startswith("Bank of Canada content is used under the Bank's terms of use.")
+    assert "auction" not in _bank_notice(manifest)
 
 
 def test_withheld_sources_follow_the_switches(monkeypatch):

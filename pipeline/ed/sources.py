@@ -2,6 +2,10 @@
 
 Statistics Canada's Open Licence asks for "Adapted from Statistics Canada,
 <product>, <reference date>" on derived products and a no-endorsement line.
+The rental tables carry CMHC data under the CMHC Licence Agreement for the Use
+of Data, not the Open Licence (decision 0011): "Adapted from Canada Mortgage
+and Housing Corporation, <product>, <reference date>" and CMHC's no-endorsement
+line on the page, and CMHC's "Source: ... as is" notice on the data itself.
 The Bank of Canada's terms ask that the Bank be named as the source and that
 changes be noted.
 """
@@ -12,6 +16,25 @@ BOC = "Bank of Canada"
 STATCAN = "Statistics Canada"
 CMHC = "Canada Mortgage and Housing Corporation"
 STATCAN_NOTE = "This does not constitute an endorsement by Statistics Canada of this product."
+CMHC_NOTE = "This does not constitute an endorsement by Canada Mortgage and Housing Corporation of this product."
+CMHC_LICENCE_URL = "https://www.cmhc-schl.gc.ca/about-us/terms-conditions/hmip-terms-conditions"
+CMHC_PRODUCT = "Rental Market Survey"
+CMHC_TERMS = ("Use of this information is subject to the CMHC Licence Agreement for the Use of Data "
+              f"({CMHC_LICENCE_URL}); by using it you agree to those terms.")
+
+
+def _table_no(table: int) -> str:
+    """'34-10-0127-01' for 34100127."""
+    s = str(table)
+    return f"{s[:2]}-{s[2:4]}-{s[4:]}-01"
+
+
+def cmhc_data_notice(first: str, last: str) -> str:
+    """CMHC's notice for a reproduction of its data, for surveys first..last (ISO dates)."""
+    return (f"Source: {CMHC} (CMHC), {CMHC_PRODUCT}, October {first[:4]} to October {last[:4]} surveys, "
+            f"from Statistics Canada tables {_table_no(VACANCY)} and {_table_no(RENT)}. "
+            "This information is reproduced and distributed on an \"as is\" basis with the permission of CMHC. "
+            + CMHC_TERMS)
 
 SOURCES = {
     "boc": {
@@ -46,11 +69,14 @@ SOURCES = {
         "citation": f"Adapted from {STATCAN}, {TABLES[BCPI]}. <Reference date>. {STATCAN_NOTE}",
     },
     "cmhc": {
-        "publisher": f"Adapted from {STATCAN}",
-        "series": f"{TABLES[VACANCY]}, and {TABLES[RENT]} (Rental Market Survey)",
+        "publisher": f"Adapted from {CMHC}",
+        "series": (f"{CMHC_PRODUCT} (apartment vacancy rate; average two-bedroom rents), "
+                   f"Statistics Canada tables {_table_no(VACANCY)} and {_table_no(RENT)}"),
         "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3410013301",
-        "citation": (f"Adapted from {STATCAN}, {TABLES[VACANCY]}, and {TABLES[RENT]} (Rental Market "
-                     f"Survey). <Reference date>. {STATCAN_NOTE}"),
+        "licence": CMHC_LICENCE_URL,
+        "note": CMHC_NOTE,
+        "citation": (f"Adapted from {CMHC}, {CMHC_PRODUCT} (<series>), Statistics Canada tables "
+                     f"{_table_no(VACANCY)} and {_table_no(RENT)}. <Reference date>. {CMHC_NOTE}"),
     },
     "permits": {
         "publisher": f"Adapted from {STATCAN}",
@@ -73,10 +99,30 @@ def _boc_notice(changes: list[str]) -> str:
             "The Bank does not endorse this site.")
 
 
-def notices(used: set[str]) -> list[str]:
-    """The notices for a version publishing the source keys in `used`."""
-    changes = BOC_CHANGES + ([AUCTION_CHANGE] if "auction" in used else [])
-    return [STATCAN_NOTE, _boc_notice(changes)]
+# Sources credited "Adapted from Statistics Canada" under the Open Licence.
+# fin is not one: it is Bank of Canada material outside the Open Licence, and
+# its attribution follows whatever permission is granted (decision 0009).
+STATCAN_OPEN = {"bcpi", "permits"}
+BOC_KEYS = {"boc", "slos", "auction"}
+
+
+def notices(used: set[str], rental_surveys: tuple[str, str] | None = None) -> list[str]:
+    """The notices for a version publishing the source keys in `used`.
+
+    rental_surveys is the (first, last) survey date of the published CMHC
+    series, for CMHC's reproduction notice.
+    """
+    out = []
+    if used & STATCAN_OPEN:
+        out.append(STATCAN_NOTE)
+    if "cmhc" in used:
+        out.append(CMHC_NOTE)
+        first, last = rental_surveys or ("<first>", "<last>")
+        out.append(cmhc_data_notice(first, last))
+    if used & BOC_KEYS:
+        changes = BOC_CHANGES + ([AUCTION_CHANGE] if "auction" in used else [])
+        out.append(_boc_notice(changes))
+    return out
 
 
 # Every notice, for the methodology page.

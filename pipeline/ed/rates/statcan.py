@@ -248,4 +248,9 @@ def fetch_stem(stem: str) -> dict[str, dict]:
                     "vector": f"v{vec}", "dates": dates,
                     "values": [by_date[d][0] for d in dates],
                     "available": [by_date[d][1] for d in dates]}
+        if SOURCE_OF[table] == "cmhc" and dates:
+            # CMHC asks for its notice on every reproduction of its data
+            # (decision 0011), so it travels with the series.
+            from ed.sources import cmhc_data_notice
+            out[key]["notice"] = cmhc_data_notice(dates[0], dates[-1])
     return out

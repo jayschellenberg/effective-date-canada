@@ -66,7 +66,7 @@ test("source lines follow the Source or Adapted from form and carry both dates",
   const lines = cite.sourceLines(manifest, REFS, keys);
   assert.equal(lines.length, keys.length);
   for (const line of lines) {
-    assert.match(line, /^(Source: |Adapted from Statistics Canada, ).+\. Latest .+ used: .+\. Retrieved [A-Z][a-z]+ \d{1,2}, \d{4}\.$/);
+    assert.match(line, /^(Source: |Adapted from Statistics Canada, |Adapted from Canada Mortgage and Housing Corporation, ).+\. Latest .+ used: .+\. Retrieved [A-Z][a-z]+ \d{1,2}, \d{4}\.( This does not constitute an endorsement by Canada Mortgage and Housing Corporation of this product\.)?$/);
   }
 });
 
@@ -85,8 +85,33 @@ test("a source with no figure on the page is not cited", () => {
 
 test("every Statistics Canada table is credited with Adapted from", () => {
   const manifest = JSON.parse(read("data/v/2026-12/manifest.json"));
-  for (const key of ["bcpi", "permits", "cmhc"]) {
+  for (const key of ["bcpi", "permits"]) {
     assert.ok(cite.sourceLines(manifest, REFS, [key])[0].startsWith("Adapted from Statistics Canada"), key);
+  }
+});
+
+test("rental figures are credited to CMHC under its licence, not to Statistics Canada", () => {
+  // The rental tables carry CMHC data under the CMHC licence (decision 0011).
+  const manifest = JSON.parse(read("data/v/2026-12/manifest.json"));
+  const [line] = cite.sourceLines(manifest, REFS, ["cmhc"]);
+  assert.ok(line.startsWith("Adapted from Canada Mortgage and Housing Corporation, Rental Market Survey"), line);
+  assert.match(line, /34-10-0127-01/);
+  assert.match(line, /34-10-0133-01/);
+  assert.ok(line.endsWith("This does not constitute an endorsement by Canada Mortgage and Housing Corporation of this product."), line);
+  assert.doesNotMatch(line, /Statistics Canada of this product/);
+});
+
+test("the footer credits each licensor and links the CMHC licence", () => {
+  for (const page of ["index.html", "methodology.html"]) {
+    const html = read(page);
+    const footer = html.slice(html.indexOf('<footer class="site-footer">'), html.indexOf("</footer>"));
+    assert.match(footer, /This does not constitute an endorsement by Statistics Canada of this product\./, page);
+    assert.match(footer, /This does not constitute an endorsement by Canada Mortgage and Housing Corporation of this product\./, page);
+    assert.match(footer, /href="https:\/\/www\.cmhc-schl\.gc\.ca\/about-us\/terms-conditions\/hmip-terms-conditions"/, page);
+    assert.match(footer, /the Bank does not endorse this site/, page);
+    // CMHC's name appears only to credit its data, not in the masthead.
+    const dek = html.match(/<p class="dek">([^<]*)<\/p>/)[1];
+    assert.doesNotMatch(dek, /CMHC|Mortgage and Housing/, page);
   }
 });
 

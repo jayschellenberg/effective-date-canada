@@ -4,6 +4,7 @@ from datetime import date
 import pytest
 
 from ed.rates import boc, statcan
+from ed import sources
 from ed.sources import SOURCES
 
 
@@ -108,8 +109,41 @@ def test_vector_ids_reject_unexpected_units(monkeypatch):
 
 def test_citations_name_publisher_and_date():
     for key, src in SOURCES.items():
-        assert src["citation"].startswith(("Source: ", "Adapted from Statistics Canada")), key
+        assert src["citation"].startswith(("Source: ", "Adapted from Statistics Canada",
+                                           "Adapted from Canada Mortgage and Housing Corporation")), key
         assert "<Reference date>." in src["citation"], key
-        if src["publisher"].startswith("Adapted from"):
-            assert src["citation"].endswith("This does not constitute an endorsement by Statistics Canada of this product."), key
-    assert "34-10-0127-01" in SOURCES["cmhc"]["series"] and "34-10-0133-01" in SOURCES["cmhc"]["series"]
+    for key in ("bcpi", "permits", "fin"):
+        assert SOURCES[key]["citation"].endswith(sources.STATCAN_NOTE), key
+    cmhc = SOURCES["cmhc"]
+    assert cmhc["publisher"] == "Adapted from Canada Mortgage and Housing Corporation"
+    assert cmhc["citation"].endswith(sources.CMHC_NOTE) and "Statistics Canada of this product" not in cmhc["citation"]
+    assert cmhc["note"] == sources.CMHC_NOTE and cmhc["licence"] == sources.CMHC_LICENCE_URL
+    assert "34-10-0127-01" in cmhc["series"] and "34-10-0133-01" in cmhc["series"]
+
+
+def test_notices_follow_the_sources_published():
+    assert sources.notices(set()) == []
+    assert sources.notices({"bcpi"}) == [sources.STATCAN_NOTE]
+    only_cmhc = sources.notices({"cmhc"}, ("2010-10-31", "2025-10-31"))
+    assert only_cmhc[0] == sources.CMHC_NOTE and len(only_cmhc) == 2
+    assert only_cmhc[1].startswith("Source: Canada Mortgage and Housing Corporation (CMHC), Rental Market Survey, "
+                                   "October 2010 to October 2025 surveys")
+    assert '"as is" basis with the permission of CMHC' in only_cmhc[1] and sources.CMHC_LICENCE_URL in only_cmhc[1]
+    assert not any("Bank of Canada" in n or "Statistics Canada of this product" in n for n in only_cmhc)
+    assert [n[:20] for n in sources.notices({"slos"})] == ["Bank of Canada conte"]
+    assert sources.notices({"fin"}) == []  # fin's attribution follows its permission (decision 0009)
+    mixed = sources.notices({"boc", "bcpi", "cmhc", "permits"}, ("2010-10-31", "2025-10-31"))
+    assert len(mixed) == 4 and len(set(mixed)) == 4
+
+
+def test_cmhc_series_carry_their_data_notice(monkeypatch):
+    specs = {"wpg_vacancy": statcan.SPECS["rental"]["wpg_vacancy"]}
+    monkeypatch.setitem(statcan.SPECS, "rental", specs)
+    monkeypatch.setattr(statcan, "vector_ids", lambda s: {"wpg_vacancy": (733354, 0)})
+    points = [{"refPer": f"{y}-01-01", "value": 2.0 + y % 3, "scalarFactorCode": 0, "releaseTime": f"{y + 1}-01-15T08:30"}
+              for y in (2016, 2017)]
+    monkeypatch.setattr(statcan.http, "fetch", lambda url, **k: json.dumps(
+        [{"status": "SUCCESS", "object": {"vectorId": 733354, "vectorDataPoint": points}}]))
+    monkeypatch.setattr(statcan, "check_newest_lag", lambda *a: None)
+    out = statcan.fetch_stem("rental")
+    assert out["wpg_vacancy"]["notice"] == sources.cmhc_data_notice("2016-10-31", "2017-10-31")

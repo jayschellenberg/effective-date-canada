@@ -27,9 +27,11 @@ export const REF_WORDS = {
 };
 
 // One line per source key that has a figure on the page:
-// "<Source: publisher | Adapted from Statistics Canada>, <series>. <reference
-// date>. Retrieved <generated>." refs maps a key to the reference date of the
-// latest figure shown (rules.context().refs); keys without one are left out.
+// "<Source: publisher | Adapted from publisher>, <series>. <reference date>.
+// Retrieved <generated>.[ <note>]" The note is a licensor's no-endorsement
+// sentence that must stay with the credit (CMHC, decision 0011). refs maps a
+// key to the reference date of the latest figure shown
+// (rules.context().refs); keys without one are left out.
 export function sourceLines(manifest, refs, keys) {
   const sources = manifest.sources || {};
   const retrieved = manifest.generated ? ` Retrieved ${format.longDate(manifest.generated)}.` : "";
@@ -39,7 +41,8 @@ export function sourceLines(manifest, refs, keys) {
       const s = sources[k];
       const lead = s.publisher.startsWith("Adapted from") ? s.publisher : `Source: ${s.publisher}`;
       const ref = (REF_WORDS[k] || ((iso) => `Latest figure used: ${format.longDate(iso)}`))(refs[k]);
-      return `${lead}, ${s.series}. ${ref}.${retrieved}`;
+      const note = s.note ? ` ${s.note}` : "";
+      return `${lead}, ${s.series}. ${ref}.${retrieved}${note}`;
     });
 }
 
