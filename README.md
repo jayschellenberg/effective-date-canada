@@ -6,7 +6,7 @@ It is a Canadian adaptation of [Effective Date](https://github.com/justincgohn/e
 
 ## Who it is for
 
-Appraisers, lenders, assessors and lawyers who need a dated, citable view of a local market for an effective date.
+Appraisers, lenders, assessors and lawyers who need a dated view of a local market, with links to the original sources.
 
 ## What it holds
 
