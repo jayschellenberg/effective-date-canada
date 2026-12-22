@@ -475,7 +475,7 @@ function renderCommercial(ctx) {
   const fallback = !local.fallback ? ""
     : local.date ? ` Statistics Canada publishes no index for ${city}, so the ${local.geo} index is shown.`
       : ` Statistics Canada publishes no index for ${city}; the ${local.geo} index stands in once published.`;
-  $("commercial-dek").textContent = `Statistics Canada's commercial rents services price index tracks the rent for the same office, retail and industrial space over time (2019 = 100), monthly. It is released two quarters at a time, five to seven months after the month. City indexes cover all building types; building types are published for Canada only, so with office, retail or industrial selected the national line for that type leads.${fallback}${standIn}`;
+  $("commercial-dek").textContent = `Statistics Canada's commercial rents services price index tracks the rent for the same office, retail and industrial space over time (2019 = 100), monthly. Each quarter comes out about two months after it ends and is revised in the next release; for past dates a quarter shows from its revised release, five to seven months after the month. City indexes cover all building types; building types are published for Canada only, so with office, retail or industrial selected the national line for that type leads.${fallback}${standIn}`;
   tableRows($("commercial-table").querySelector("tbody"), ctx.commercial.map((r) => ({
     selected: r.key === lead.key && r.scope === lead.scope,
     cells: [r.label, r.date ? monthName(r.date) : NA, isNum(r.value) ? r.value.toFixed(1) : NA, signedPct(r.change12)],
@@ -561,7 +561,7 @@ function renderPermits(ctx) {
     end: ctx.cutoff,
     months: 60,
     marker: ctx.cutoff,
-    yFormat: (x) => `$${x}M`,
+    yFormat: (x) => `${format.money(x, 0)}M`,
     zero: true,
     height: 280,
     label: `Line chart of 12-month totals of ${city} building permit values by category, in millions of dollars, for the five years to ${format.longDate(ctx.cutoff)}.`,

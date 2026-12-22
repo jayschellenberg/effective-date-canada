@@ -102,7 +102,7 @@ export function draw(el, opts, { animate = true } = {}) {
     ...bandEnds.filter((e) => e.hi !== null).map((e) => textWidth(e.b.short && narrow ? e.b.short : e.b.label)),
   );
   margin.right = Math.min(Math.round(longest) + 14, Math.round(width * 0.42));
-  const plotW = width - margin.left - margin.right;
+  let plotW = width - margin.left - margin.right;
   const plotH = height - margin.top - margin.bottom;
 
   const samples = sampleDates(start, end, Math.max(60, Math.floor(plotW / 2)));
@@ -126,6 +126,11 @@ export function draw(el, opts, { animate = true } = {}) {
   if (opts.zero) { lo = Math.min(0, lo); hi = Math.max(0, hi); }
   const pad = (hi - lo || 1) * 0.08;
   const y = d3.scaleLinear().domain([opts.zero && lo >= 0 ? 0 : lo - pad, hi + pad]).nice(5).range([plotH, 0]);
+  // The left margin fits the widest y label ("$25,000M"), because print clips
+  // whatever runs past the chart's edge.
+  const yCount = Math.max(3, Math.round(plotH / 55));
+  margin.left = Math.max(margin.left, ...y.ticks(yCount).map((v) => Math.ceil(textWidth(fmtY(v))) + 12));
+  plotW = width - margin.left - margin.right;
   const x = d3.scaleUtc().domain([parse(start), parse(end)]).range([0, plotW]);
 
   el.setAttribute("role", "img");
@@ -152,7 +157,7 @@ export function draw(el, opts, { animate = true } = {}) {
   const t = svg.transition().duration(ms).ease(d3.easeCubicOut);
 
   // Horizontal gridlines with the y labels at the left.
-  const yAxis = d3.axisLeft(y).ticks(Math.max(3, Math.round(plotH / 55))).tickSize(-plotW).tickPadding(8).tickFormat(fmtY);
+  const yAxis = d3.axisLeft(y).ticks(yCount).tickSize(-plotW).tickPadding(8).tickFormat(fmtY);
   g.select("g.grid").transition(t).call(yAxis)
     .call((sel) => sel.select(".domain").remove());
   g.select("g.grid").selectAll(".tick line").attr("stroke", "var(--rule)");

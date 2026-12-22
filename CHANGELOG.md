@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22: chart axis and commercial rents wording
+
+- Chart axis labels are no longer cut off in print or PDF: the left margin now fits the widest label, and building permit axes use thousands separators ($5,000M).
+- The commercial rents text said the index comes out two quarters at a time. It comes out quarterly, about two months after the quarter, and each release revises the quarter before. The text and the methodology now say so. No figure or date changed.
+
 ## 2026-12-16: benchmark review fixes
 
 An outside code review (Codex) of the benchmarks found 15 problems; all are fixed. No published figure changed.
