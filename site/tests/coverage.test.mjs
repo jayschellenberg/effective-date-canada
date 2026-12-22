@@ -106,7 +106,12 @@ test("the page has a note and a data-links slot under every exhibit, and no cita
     assert.match(html, new RegExp(`id="${ex}-data"`), ex);
   }
   assert.doesNotMatch(html, /Cite this page|cite-text/);
-  assert.match(html, /id="copy-link"/);
+  const bench = readFileSync(new URL("../benchmarks.html", import.meta.url), "utf8");
+  const method = readFileSync(new URL("../methodology.html", import.meta.url), "utf8");
+  for (const page of [html, bench, method]) {
+    assert.match(page, /For reference only\. Please check and cite the original sources/);
+    assert.doesNotMatch(page, /copy-link/);
+  }
   assert.match(html, /id="version-print"/);
 });
 

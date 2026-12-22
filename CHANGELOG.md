@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22: for reference, not for citing
+
+- Every page and printout now asks readers to check and cite the original sources, not this site.
+- Printouts carry the data version only; the name and web link are gone.
+- The "Copy link to this view" button is gone. The address bar still holds the view.
+
 ## 2026-12-22: chart axis and commercial rents wording
 
 - Chart axis labels are no longer cut off in print or PDF: the left margin now fits the widest label, and building permit axes use thousands separators ($5,000M).

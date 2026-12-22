@@ -582,7 +582,7 @@ function renderPermits(ctx) {
 }
 
 function renderPrintLine() {
-  $("version-print").textContent = cite.printLine({ ...app.sel, v: app.v });
+  $("version-print").textContent = cite.printLine(app.v);
 }
 
 function render() {
@@ -686,7 +686,7 @@ async function start() {
       showNote("That page did not load. Reload to try again.");
     });
   });
-  cite.mount({ getUrl: () => cite.viewUrl({ ...app.sel, v: app.v }), copyButton: $("copy-link"), printButton: $("print"), statusEl: $("action-status") });
+  cite.mount({ printButton: $("print") });
 }
 
 start();

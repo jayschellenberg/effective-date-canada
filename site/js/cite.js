@@ -1,22 +1,12 @@
-// Source lines, links to the source data, and the copy-link and print buttons.
+// Source lines, links to the source data, the printed version line and the
+// print button.
 
 import * as format from "./format.js";
-import { write } from "./state.js";
 
-// SITE_URL must end with a slash.
-export const SITE_URL = "https://jayschellenberg.github.io/effective-date-canada/";
-export const BYLINE = "Jason Schellenberg";
-
-// The permanent link to a view: city, date, type and data version.
-export function viewUrl({ city, date, type, v }) {
-  return `${SITE_URL}${write({ city, date, type, v })}`;
-}
-
-// The line printed under the page title, so a printed or saved page names
-// its data version and link.
-export function printLine(sel) {
-  const by = BYLINE ? ` Compiled by ${BYLINE}.` : "";
-  return `Data version ${sel.v}.${by} ${viewUrl(sel)}`;
+// The line printed under the page title, so printouts can be told apart. It
+// carries no name or link: readers are asked to cite the original sources.
+export function printLine(v) {
+  return `Data version ${v}.`;
 }
 
 const quarter = (iso) => `Q${Math.ceil(Number(iso.slice(5, 7)) / 3)} ${iso.slice(0, 4)}`;
@@ -122,20 +112,7 @@ export function fillDataLinks(el, manifest, keys) {
   el.hidden = false;
 }
 
-// Wire the copy-link and print buttons once. getUrl returns the link to the
-// view on screen. If the clipboard is refused, the link is shown to copy.
-export function mount({ getUrl, copyButton, printButton, statusEl }) {
-  let timer = null;
-  copyButton.addEventListener("click", async () => {
-    const url = getUrl();
-    clearTimeout(timer);
-    try {
-      await navigator.clipboard.writeText(url);
-      statusEl.textContent = "Link copied.";
-      timer = setTimeout(() => { statusEl.textContent = ""; }, 4000);
-    } catch {
-      statusEl.textContent = `Copy this link: ${url}`;
-    }
-  });
+// Wire the print button once.
+export function mount({ printButton }) {
   printButton.addEventListener("click", () => window.print());
 }

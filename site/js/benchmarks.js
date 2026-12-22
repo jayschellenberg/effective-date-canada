@@ -98,7 +98,7 @@ function syncControls() {
   $("status-print").textContent = app.index.statuses[s.status];
   $("date-print").textContent = format.longDate(s.date);
   $("year-print").textContent = s.year;
-  $("version-print").textContent = `Data version ${app.v}.${cite.BYLINE ? ` Compiled by ${cite.BYLINE}.` : ""} ${cite.SITE_URL}benchmarks.html${url()}`;
+  $("version-print").textContent = cite.printLine(app.v);
 }
 
 function showNote(text) {
@@ -381,7 +381,7 @@ async function start() {
       showNote("That page did not load. Reload to try again.");
     });
   });
-  cite.mount({ getUrl: () => `${cite.SITE_URL}benchmarks.html${url()}`, copyButton: $("copy-link"), printButton: $("print"), statusEl: $("action-status") });
+  cite.mount({ printButton: $("print") });
 }
 
 start();

@@ -544,10 +544,11 @@ main {
   margin-top: var(--space-3);
 }
 
-.action-status {
+/* Asks readers to cite the original sources; also prints. */
+.reference-note {
+  margin: var(--space-2) 0 0;
   font-size: var(--step--1);
   color: var(--ink-muted);
-  overflow-wrap: anywhere;
 }
 
 /* Why a chart is short, or when a missing figure first appears. */

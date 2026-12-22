@@ -69,7 +69,7 @@ def body(md: str) -> tuple[str, list[tuple[str, str]]]:
 
 
 # The site's build revision, as in site/index.html. Change both together.
-REVISION = "2026-12-22a"
+REVISION = "2026-12-22b"
 
 
 def page(md: str) -> str:
@@ -107,6 +107,7 @@ def page(md: str) -> str:
       <header class="page-head">
         <h1>Methodology and sources</h1>
         <p class="dek">How each figure is built, and where the data comes from.</p>
+        <p class="reference-note">For reference only. Please check and cite the original sources, not this site.</p>
       </header>
       <div class="doc-layout">
         <nav class="toc" aria-labelledby="toc-title"><h2 id="toc-title">Contents</h2><ol>{items}</ol></nav>

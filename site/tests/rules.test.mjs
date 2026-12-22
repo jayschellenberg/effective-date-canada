@@ -94,10 +94,8 @@ test("rollingSum needs twelve published months", () => {
   assert.equal(rules.rollingSum({ dates, values }, "2025-12-31").sum, null);
 });
 
-test("the print line and copied link carry the city, date, type and version", () => {
-  const sel = { city: "calgary", date: "2026-11-01", type: "office", v: "2026-12" };
-  assert.equal(cite.viewUrl(sel), "https://jayschellenberg.github.io/effective-date-canada/?city=calgary&date=2026-11-01&type=office&v=2026-12");
-  assert.equal(cite.printLine(sel), `Data version 2026-12. Compiled by Jason Schellenberg. ${cite.viewUrl(sel)}`);
+test("the print line carries the data version only, with no name or link", () => {
+  assert.equal(cite.printLine("2026-12"), "Data version 2026-12.");
 });
 
 const VERSION = new URL("../data/v/2026-12/", import.meta.url);

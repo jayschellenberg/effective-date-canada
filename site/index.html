@@ -10,30 +10,30 @@
   <meta name="theme-color" content="#15181c" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <!-- ?r= is the build revision: change it with every release of code or styles. -->
-  <link rel="stylesheet" href="css/base.css?r=2026-12-22a">
-  <link rel="stylesheet" href="css/print.css?r=2026-12-22a" media="print">
+  <link rel="stylesheet" href="css/base.css?r=2026-12-22b">
+  <link rel="stylesheet" href="css/print.css?r=2026-12-22b" media="print">
   <!-- Every module is loaded at this revision too, so a browser never runs a
        new page with a cached older module (site/tests/page.test.mjs checks the list). -->
   <script type="importmap">
   {
     "imports": {
-      "./js/bench.js": "./js/bench.js?r=2026-12-22a",
-      "./js/benchmarks.js": "./js/benchmarks.js?r=2026-12-22a",
-      "./js/charts/common.js": "./js/charts/common.js?r=2026-12-22a",
-      "./js/charts/timeseries.js": "./js/charts/timeseries.js?r=2026-12-22a",
-      "./js/cite.js": "./js/cite.js?r=2026-12-22a",
-      "./js/conditions.js": "./js/conditions.js?r=2026-12-22a",
-      "./js/coverage.js": "./js/coverage.js?r=2026-12-22a",
-      "./js/data.js": "./js/data.js?r=2026-12-22a",
-      "./js/format.js": "./js/format.js?r=2026-12-22a",
-      "./js/rules.js": "./js/rules.js?r=2026-12-22a",
-      "./js/series.js": "./js/series.js?r=2026-12-22a",
-      "./js/state.js": "./js/state.js?r=2026-12-22a"
+      "./js/bench.js": "./js/bench.js?r=2026-12-22b",
+      "./js/benchmarks.js": "./js/benchmarks.js?r=2026-12-22b",
+      "./js/charts/common.js": "./js/charts/common.js?r=2026-12-22b",
+      "./js/charts/timeseries.js": "./js/charts/timeseries.js?r=2026-12-22b",
+      "./js/cite.js": "./js/cite.js?r=2026-12-22b",
+      "./js/conditions.js": "./js/conditions.js?r=2026-12-22b",
+      "./js/coverage.js": "./js/coverage.js?r=2026-12-22b",
+      "./js/data.js": "./js/data.js?r=2026-12-22b",
+      "./js/format.js": "./js/format.js?r=2026-12-22b",
+      "./js/rules.js": "./js/rules.js?r=2026-12-22b",
+      "./js/series.js": "./js/series.js?r=2026-12-22b",
+      "./js/state.js": "./js/state.js?r=2026-12-22b"
     }
   }
   </script>
   <script src="vendor/d3.v7.9.0.min.js" defer></script>
-  <script type="module" src="js/conditions.js?r=2026-12-22a"></script>
+  <script type="module" src="js/conditions.js?r=2026-12-22b"></script>
 </head>
 <body data-page="conditions" class="is-loading">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -63,11 +63,10 @@
       <header class="page-head">
         <h1 id="page-title">Market conditions</h1>
         <p class="page-asof" id="page-asof">Real estate market conditions for 15 Canadian cities as of a chosen date, from public agency data credited under each exhibit.</p>
+        <p class="reference-note">For reference only. Please check and cite the original sources linked under each table, not this page.</p>
         <p class="print-only">City: <span id="city-print"></span>. Property type: <span id="type-print"></span>. Effective date: <span id="date-print"></span>. <span id="version-print"></span></p>
         <div class="page-actions no-print">
-          <button type="button" class="button" id="copy-link">Copy link to this view</button>
           <button type="button" class="button" id="print">Print or save as PDF</button>
-          <span class="action-status" id="action-status" role="status"></span>
         </div>
         <p class="state-note" id="state-note" role="status" hidden></p>
         <p class="load-status" id="load-status" role="status">Loading the data.</p>

@@ -55,7 +55,7 @@ Then:
 
 ## Before going public
 
-- `SITE_URL` and `BYLINE` (used in the copied link and the printed version line) are set in `site/js/cite.js`.
+- The site is for reference and is not meant to be cited: every page asks readers to cite the original sources, and printouts carry the data version but no name or link.
 - Decision 0009: the Treasury bill and Government of Canada yields stay withheld unless the Bank of Canada grants permission. To restore them, follow the steps in the decision.
 - Decision 0010: the auction yields stay off (`AUCTION_YIELDS = False`) until the Bank of Canada confirms they fall under its terms of use, or you decide to rely on the terms. Turning them on takes effect at the next refresh.
 - History: done. On December 15, 2026 the development history moved to the private repository `effective-date-canada-archive`, which holds the withheld yields and must never be made public. This repository starts from a single new commit. Never push the archive's branches here.
